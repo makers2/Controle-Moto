@@ -1,0 +1,2767 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+  <!-- PWA Meta Tags (iPhone Safari & Android Chrome) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Controle Moto" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#0b0f14" />
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <link id="dynamic-manifest" rel="manifest" href="" />
+
+  <title>Controle Moto & Entregas</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            appbg: '#0b0f14',
+            cardbg: '#131923',
+            cardborder: '#1f2937',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 16px);
+      --sab: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    body {
+      background-color: #0b0f14;
+      color: #f3f4f6;
+      font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+      padding-top: calc(var(--sat) + 58px);
+      padding-bottom: calc(var(--sab) + 84px);
+      overscroll-behavior-y: none;
+      user-select: none;
+    }
+
+    input, textarea, select {
+      user-select: text;
+      font-size: 16px !important;
+    }
+
+    .glass-header {
+      background: rgba(11, 15, 20, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      padding-top: calc(var(--sat) + 8px);
+    }
+
+    .glass-tabbar {
+      background: rgba(15, 21, 31, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      padding-bottom: calc(var(--sab) + 6px);
+    }
+
+    /* Switch estilo iOS/Material */
+    .toggle-switch {
+      position: relative;
+      width: 48px;
+      height: 28px;
+      background-color: #334155;
+      border-radius: 9999px;
+      transition: background-color 0.25s ease;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .toggle-switch.active {
+      background-color: #10b981;
+    }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 22px;
+      height: 22px;
+      background-color: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .toggle-switch.active::after {
+      transform: translateX(20px);
+    }
+
+    .bar-segment {
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    ::-webkit-scrollbar {
+      display: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- ====================================================================== -->
+  <!-- CABEÇALHO FIXO COM BOTÃO INSTALAR APP E STATUS DA NUVEM                -->
+  <!-- ====================================================================== -->
+  <header class="glass-header fixed top-0 left-0 right-0 z-30 border-b border-slate-800/80 px-3.5 pb-2.5">
+    <div class="max-w-lg mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div id="header-badge-icon" class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="5.5" cy="17.5" r="3.5" />
+            <circle cx="18.5" cy="17.5" r="3.5" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 6h2l2.5 6.5M5.5 17.5L9 11h5l2.5 6.5M9 11l-1.5-3H5" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm font-extrabold tracking-tight text-white truncate">Controle Moto & Entregas</h1>
+          <p id="header-subtitle" class="text-[11px] text-slate-400 font-medium truncate">XRE 300 • R$ 0,3477/km</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Botão Status Nuvem -->
+        <button type="button" onclick="switchMainTab('sync')" id="header-cloud-btn"
+          class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700 text-slate-300 active:scale-95 transition">
+          <span id="cloud-dot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="cloud-label">Local</span>
+        </button>
+
+        <!-- Botão Inteligente Instalar App -->
+        <button type="button" onclick="handleInstallClick()" id="header-install-btn"
+          class="text-[11px] font-extrabold text-slate-950 bg-emerald-400 hover:bg-emerald-300 px-2.5 py-1.5 rounded-xl shadow active:scale-95 transition">
+          📲 Instalar App
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ====================================================================== -->
+  <!-- CONTEÚDO PRINCIPAL                                                     -->
+  <!-- ====================================================================== -->
+  <main class="max-w-lg mx-auto px-3.5 space-y-4">
+
+    <!-- ==================================================================== -->
+    <!-- ABA 1: NOVO TURNO                                                    -->
+    <!-- ==================================================================== -->
+    <section id="tab-turno" class="space-y-3.5">
+
+      <!-- Seletor de Moto e Modalidade -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-3 shadow-xl">
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">1. Moto Utilizada</span>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-bike-xre" onclick="selectTurnBike('xre')"
+              class="py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]">
+              <span>Honda XRE 300</span>
+              <span class="text-[10px] font-medium text-emerald-300 mt-0.5">Flex • Uber Moto / Entregas</span>
+            </button>
+
+            <button type="button" id="btn-bike-cg" onclick="selectTurnBike('cg')"
+              class="py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]">
+              <span>Honda CG 99</span>
+              <span class="text-[10px] font-medium text-slate-500 mt-0.5">Gasolina • Somente Entregas</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">2. Modalidade</span>
+            <span id="modality-lock-badge" class="hidden text-[10px] font-bold text-amber-300 bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 rounded-full">
+              CG 99: apenas Entregas
+            </span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btn-mod-uber" onclick="selectTurnModality('uber')"
+              class="py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-500/15 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>Uber Moto</span>
+            </button>
+
+            <button type="button" id="btn-mod-entregas" onclick="selectTurnModality('entregas')"
+              class="py-2.5 px-3 rounded-xl border border-slate-800 bg-appbg/80 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <span>Entregas</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Entradas do Turno -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-3 shadow-xl">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="turn-km" class="block text-xs font-semibold text-slate-300 mb-1">Km Rodados</label>
+            <div class="relative">
+              <input id="turn-km" type="text" inputmode="decimal" placeholder="0,0" oninput="recalculateTurn()"
+                class="w-full bg-appbg border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-lg font-bold text-white outline-none transition" />
+              <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">km</span>
+            </div>
+          </div>
+
+          <div>
+            <label for="turn-gross" class="block text-xs font-semibold text-slate-300 mb-1">Faturamento Bruto</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500">R$</span>
+              <input id="turn-gross" type="text" inputmode="decimal" placeholder="0,00" oninput="recalculateTurn()"
+                class="w-full bg-appbg border border-slate-700 focus:border-emerald-500 rounded-xl pl-8 pr-3 py-2.5 text-lg font-bold text-white outline-none transition" />
+            </div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label for="turn-hours" class="block text-[11px] font-medium text-slate-400 mb-1">Horas (opc.)</label>
+            <input id="turn-hours" type="text" inputmode="numeric" placeholder="0" oninput="recalculateTurn()"
+              class="w-full bg-appbg border border-slate-800 focus:border-slate-600 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none" />
+          </div>
+          <div>
+            <label for="turn-minutes" class="block text-[11px] font-medium text-slate-400 mb-1">Minutos (opc.)</label>
+            <input id="turn-minutes" type="text" inputmode="numeric" placeholder="00" oninput="recalculateTurn()"
+              class="w-full bg-appbg border border-slate-800 focus:border-slate-600 rounded-xl px-3 py-2 text-sm font-semibold text-white outline-none" />
+          </div>
+          <div>
+            <label for="turn-date" class="block text-[11px] font-medium text-slate-400 mb-1">Data</label>
+            <input id="turn-date" type="date"
+              class="w-full bg-appbg border border-slate-800 focus:border-slate-600 rounded-xl px-2 py-2 text-xs font-semibold text-white outline-none" />
+          </div>
+        </div>
+
+        <!-- Switch Sobra dos 2L (XRE 300) -->
+        <div id="turn-xre-oil-box" class="flex items-center justify-between pt-2 border-t border-slate-800/80">
+          <div class="pr-2">
+            <p class="text-xs font-semibold text-slate-200">Aproveitar sobra dos 2L (1,45L/troca)</p>
+            <p class="text-[11px] text-slate-400">Óleo+Filtro cai de R$ 0,0693 para R$ 0,0520/km</p>
+          </div>
+          <div id="turn-oil-switch" role="switch" aria-checked="false" onclick="toggleTurnOilLeftover()" class="toggle-switch"></div>
+        </div>
+      </div>
+
+      <!-- Combustível do Turno -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">3. Combustível do Turno</span>
+          <span id="turn-fuel-badge" class="text-[11px] font-semibold text-slate-300 bg-slate-800 px-2 py-0.5 rounded-md">
+            24,5 km/L
+          </span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-1.5 bg-appbg p-1 rounded-xl border border-slate-800">
+          <button type="button" id="btn-fmode-avg" onclick="setTurnFuelMode('avg')"
+            class="py-1.5 px-2 text-xs font-bold rounded-lg bg-sky-500 text-slate-950 transition">
+            Consumo padrão (km/L)
+          </button>
+          <button type="button" id="btn-fmode-refuel" onclick="setTurnFuelMode('refuel')"
+            class="py-1.5 px-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition">
+            Abastecimento do turno
+          </button>
+        </div>
+
+        <!-- Modo Padrão km/L -->
+        <div id="turn-fmode-avg-panel" class="space-y-2 pt-0.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="turn-custom-kml" class="block text-[11px] text-slate-400 mb-1">Consumo (km/L)</label>
+              <div class="relative">
+                <input id="turn-custom-kml" type="text" inputmode="decimal" oninput="recalculateTurn()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-slate-500">km/L</span>
+              </div>
+            </div>
+            <div>
+              <label for="turn-custom-price-l" class="block text-[11px] text-slate-400 mb-1">Preço Médio Litro (R$)</label>
+              <div class="relative">
+                <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[11px] text-slate-500">R$</span>
+                <input id="turn-custom-price-l" type="text" inputmode="decimal" oninput="recalculateTurn()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-sky-500 rounded-xl pl-8 pr-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+          <p id="turn-avg-computed-hint" class="text-[11px] text-slate-400">
+            Custo aplicado: <strong class="text-sky-400">R$ 0,1754/km</strong>
+          </p>
+        </div>
+
+        <!-- Modo Abastecimento Real no Turno -->
+        <div id="turn-fmode-refuel-panel" class="hidden space-y-2.5 pt-0.5">
+          <div id="turn-refuel-inputs-container" class="space-y-2"></div>
+          <div class="bg-appbg border border-slate-800 rounded-xl p-2.5 flex items-center justify-between text-xs">
+            <span class="text-slate-400">Total: <strong id="turn-refuel-summary-liters" class="text-white">0,00 L</strong></span>
+            <span class="text-sky-400 font-bold" id="turn-refuel-summary-kml">0,0 km/L • R$ 0,0000/km</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CARTÕES DE RESULTADO EM TEMPO REAL -->
+      <div class="space-y-2.5">
+
+        <!-- Card 1: Seu Lucro Líquido Real -->
+        <div class="bg-gradient-to-br from-emerald-950/90 via-cardbg to-cardbg border border-emerald-500/40 rounded-2xl p-4 shadow-lg">
+          <div class="flex items-start justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-400">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                Seu Lucro Líquido Real
+              </span>
+              <div id="res-net-profit" class="text-3xl font-extrabold text-white mt-1 tracking-tight">R$ 0,00</div>
+            </div>
+
+            <div class="text-right space-y-1">
+              <div class="bg-emerald-500/15 border border-emerald-500/25 rounded-xl px-2.5 py-1">
+                <span class="text-[10px] text-emerald-300 block">Líquido / km</span>
+                <span id="res-net-km" class="text-xs font-bold text-emerald-400">R$ 0,00/km</span>
+              </div>
+              <div id="res-hour-badge" class="hidden bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1">
+                <span class="text-[10px] text-slate-400 block">Líquido / hora</span>
+                <span id="res-net-hour" class="text-xs font-bold text-white">R$ 0,00/h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Reserva Manutenção (com botão Copiar Valor) -->
+        <div class="bg-cardbg border border-amber-500/40 rounded-2xl p-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-400">
+                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                Reserva Manutenção
+              </span>
+              <div id="res-maint-total" class="text-2xl font-extrabold text-amber-300 mt-0.5">R$ 0,00</div>
+              <p id="res-maint-rate" class="text-[11px] text-slate-400 mt-0.5">Base: R$ 0,1723/km</p>
+            </div>
+
+            <div class="flex flex-col items-end gap-2">
+              <button type="button" onclick="copyMaintToClipboard()"
+                class="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs px-3 py-2 rounded-xl shadow active:scale-95 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                Copiar Valor
+              </button>
+              <button type="button" onclick="toggleTurnMaintBreakdown()" class="text-[11px] font-medium text-slate-400 underline">
+                Detalhar peças
+              </button>
+            </div>
+          </div>
+
+          <div id="turn-maint-breakdown" class="hidden mt-3 pt-3 border-t border-slate-800 grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-appbg rounded-xl p-2.5 flex justify-between items-center">
+              <span class="text-slate-400">Óleo + Filtro</span>
+              <span id="brk-oil" class="font-bold text-amber-300">R$ 0,00</span>
+            </div>
+            <div class="bg-appbg rounded-xl p-2.5 flex justify-between items-center">
+              <span class="text-slate-400">Pneu Traseiro</span>
+              <span id="brk-rear" class="font-bold text-amber-300">R$ 0,00</span>
+            </div>
+            <div class="bg-appbg rounded-xl p-2.5 flex justify-between items-center">
+              <span class="text-slate-400">Pneu Dianteiro</span>
+              <span id="brk-front" class="font-bold text-amber-300">R$ 0,00</span>
+            </div>
+            <div class="bg-appbg rounded-xl p-2.5 flex justify-between items-center">
+              <span class="text-slate-400">Kit Relação</span>
+              <span id="brk-chain" class="font-bold text-amber-300">R$ 0,00</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 3: Combustível Consumido -->
+        <div class="bg-cardbg border border-sky-500/35 rounded-2xl p-4 flex items-center justify-between">
+          <div>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+              <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+              Combustível Consumido
+            </span>
+            <p id="res-fuel-sub" class="text-[11px] text-slate-400 mt-0.5">0,00 L • 24,5 km/L • R$ 0,1754/km</p>
+          </div>
+          <div id="res-fuel-total" class="text-xl font-extrabold text-sky-300">R$ 0,00</div>
+        </div>
+
+        <!-- Barra Proporcional -->
+        <div class="bg-cardbg border border-cardborder rounded-2xl p-3 space-y-2">
+          <div class="w-full h-2.5 bg-appbg rounded-full overflow-hidden flex">
+            <div id="bar-profit" class="bar-segment bg-emerald-500 h-full" style="width: 0%"></div>
+            <div id="bar-maint" class="bar-segment bg-amber-500 h-full" style="width: 0%"></div>
+            <div id="bar-fuel" class="bar-segment bg-sky-500 h-full" style="width: 0%"></div>
+          </div>
+          <div class="flex justify-between text-[11px] font-semibold">
+            <span class="text-emerald-400">Lucro: <strong id="pct-profit">0%</strong></span>
+            <span class="text-amber-400">Manutenção: <strong id="pct-maint">0%</strong></span>
+            <span class="text-sky-400">Combustível: <strong id="pct-fuel">0%</strong></span>
+          </div>
+        </div>
+
+        <!-- Salvar Turno -->
+        <button type="button" onclick="saveTurn()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-base py-3.5 rounded-2xl shadow-lg shadow-emerald-950/60 transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          Salvar Turno
+        </button>
+
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 2: ABASTECER (RESERVA A RESERVA / MISTURA)                       -->
+    <!-- ==================================================================== -->
+    <section id="tab-abastecer" class="hidden space-y-3.5">
+
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-2.5">
+        <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Moto Abastecida</span>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" id="refuel-tab-btn-xre" onclick="selectRefuelTabBike('xre')"
+            class="py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm transition">
+            Honda XRE 300
+            <span class="block text-[10px] font-normal text-emerald-300">Gasolina + Etanol</span>
+          </button>
+          <button type="button" id="refuel-tab-btn-cg" onclick="selectRefuelTabBike('cg')"
+            class="py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition">
+            Honda CG 99
+            <span class="block text-[10px] font-normal text-slate-500">Somente Gasolina</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Blocos de Combustível -->
+      <div id="refuel-tab-inputs-container" class="space-y-3"></div>
+
+      <!-- Km Rodados de Reserva a Reserva -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-2">
+        <label for="refuel-tab-km" class="block text-xs font-bold text-slate-200">
+          Km Rodados (Reserva a Reserva ou Total)
+        </label>
+        <div class="relative">
+          <input id="refuel-tab-km" type="text" inputmode="decimal" placeholder="Ex: 114,0" oninput="recalculateRefuelTab()"
+            class="w-full bg-appbg border border-slate-700 focus:border-sky-500 rounded-xl px-4 py-3 text-lg font-bold text-white outline-none" />
+          <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500">km</span>
+        </div>
+      </div>
+
+      <!-- Resultado do Abastecimento -->
+      <div class="bg-gradient-to-br from-sky-950/80 via-cardbg to-cardbg border border-sky-500/35 rounded-2xl p-4 space-y-3.5 shadow-xl">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-appbg/90 border border-slate-800 rounded-xl p-3">
+            <span class="text-[11px] text-sky-300 block">Consumo Real</span>
+            <span id="refuel-res-kml" class="text-2xl font-extrabold text-white">0,00 km/L</span>
+          </div>
+          <div class="bg-appbg/90 border border-slate-800 rounded-xl p-3">
+            <span class="text-[11px] text-emerald-300 block">Custo por Km</span>
+            <span id="refuel-res-costkm" class="text-2xl font-extrabold text-emerald-400">R$ 0,0000</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 text-xs bg-appbg/70 border border-slate-800/90 rounded-xl p-2.5">
+          <div>
+            <span class="text-[10px] text-slate-400 block">Total Pago</span>
+            <span id="refuel-res-total-brl" class="font-bold text-white">R$ 0,00</span>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 block">Total Litros</span>
+            <span id="refuel-res-total-liters" class="font-bold text-sky-300">0,00 L</span>
+          </div>
+          <div>
+            <span class="text-[10px] text-slate-400 block">Preço Médio/L</span>
+            <span id="refuel-res-avg-price" class="font-bold text-slate-200">R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Proporção Mistura (XRE 300) -->
+        <div id="refuel-mix-box" class="space-y-1.5">
+          <div class="flex justify-between text-[11px] font-semibold">
+            <span class="text-amber-400">Gasolina: <strong id="refuel-mix-gas-pct">0%</strong> (<span id="refuel-mix-gas-l">0,00 L</span>)</span>
+            <span class="text-emerald-400">Etanol: <strong id="refuel-mix-eth-pct">0%</strong> (<span id="refuel-mix-eth-l">0,00 L</span>)</span>
+          </div>
+          <div class="w-full h-2.5 bg-appbg rounded-full overflow-hidden flex">
+            <div id="refuel-mix-gas-bar" class="bar-segment bg-amber-500 h-full" style="width: 0%"></div>
+            <div id="refuel-mix-eth-bar" class="bar-segment bg-emerald-500 h-full" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button type="button" onclick="applyRefuelToMotoDefault()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm py-3.5 rounded-xl shadow-lg transition">
+          Aplicar este consumo na moto
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 3: HISTÓRICO & DESGASTE POR PEÇA                                 -->
+    <!-- ==================================================================== -->
+    <section id="tab-historico" class="hidden space-y-3.5">
+
+      <!-- Filtros por Moto e Modalidade -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3 space-y-2">
+        <div class="grid grid-cols-3 gap-1.5 bg-appbg p-1 rounded-xl border border-slate-800">
+          <button type="button" id="hfilter-bike-all" onclick="setHistBikeFilter('all')"
+            class="py-1.5 text-xs font-bold rounded-lg bg-slate-700 text-white transition">Todas Motos</button>
+          <button type="button" id="hfilter-bike-xre" onclick="setHistBikeFilter('xre')"
+            class="py-1.5 text-xs font-bold rounded-lg text-slate-400 transition">XRE 300</button>
+          <button type="button" id="hfilter-bike-cg" onclick="setHistBikeFilter('cg')"
+            class="py-1.5 text-xs font-bold rounded-lg text-slate-400 transition">CG 99</button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-1.5 bg-appbg p-1 rounded-xl border border-slate-800">
+          <button type="button" id="hfilter-mod-all" onclick="setHistModFilter('all')"
+            class="py-1.5 text-xs font-bold rounded-lg bg-slate-700 text-white transition">Todas Mod.</button>
+          <button type="button" id="hfilter-mod-uber" onclick="setHistModFilter('uber')"
+            class="py-1.5 text-xs font-bold rounded-lg text-slate-400 transition">Uber Moto</button>
+          <button type="button" id="hfilter-mod-entregas" onclick="setHistModFilter('entregas')"
+            class="py-1.5 text-xs font-bold rounded-lg text-slate-400 transition">Entregas</button>
+        </div>
+      </div>
+
+      <!-- Resumo Consolidado -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-2.5 shadow-xl">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Resumo Consolidado</h2>
+          <span id="hist-count-badge" class="text-xs font-semibold text-slate-300 bg-slate-800 px-2.5 py-0.5 rounded-full">0 turnos</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <div class="bg-emerald-950/50 border border-emerald-500/30 rounded-xl p-2.5">
+            <span class="text-[11px] text-emerald-300 block">Lucro Líquido Total</span>
+            <span id="hist-sum-net" class="text-lg font-extrabold text-emerald-400">R$ 0,00</span>
+          </div>
+          <div class="bg-amber-950/40 border border-amber-500/30 rounded-xl p-2.5">
+            <span class="text-[11px] text-amber-300 block">Total Reservado</span>
+            <span id="hist-sum-maint" class="text-lg font-extrabold text-amber-400">R$ 0,00</span>
+          </div>
+          <div class="bg-appbg border border-slate-800 rounded-xl p-2.5">
+            <span class="text-[11px] text-slate-400 block">Faturamento Bruto</span>
+            <span id="hist-sum-gross" class="text-sm font-bold text-white">R$ 0,00</span>
+          </div>
+          <div class="bg-appbg border border-slate-800 rounded-xl p-2.5">
+            <span class="text-[11px] text-sky-400 block">Distância & Média</span>
+            <span id="hist-sum-km-avg" class="text-xs font-bold text-sky-300">0 km • R$ 0,00/km</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Barras de Desgaste por Peça -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Desgaste & Reserva por Peça</h2>
+          <div class="flex gap-1 bg-appbg p-1 rounded-xl border border-slate-800">
+            <button type="button" id="wear-tab-xre" onclick="setWearBikeTab('xre')"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950 transition">XRE 300</button>
+            <button type="button" id="wear-tab-cg" onclick="setWearBikeTab('cg')"
+              class="px-2.5 py-1 text-[11px] font-bold rounded-lg text-slate-400 transition">CG 99</button>
+          </div>
+        </div>
+        <div id="wear-parts-container" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Lista de Turnos -->
+      <div class="space-y-2">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400 px-1">Turnos Registrados</h2>
+        <div id="hist-shifts-list" class="space-y-2.5"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 4: CUSTOS POR MOTO                                               -->
+    <!-- ==================================================================== -->
+    <section id="tab-custos" class="hidden space-y-3.5">
+
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3">
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" id="cfg-tab-xre" onclick="selectConfigBike('xre')"
+            class="py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm transition">
+            Honda XRE 300
+          </button>
+          <button type="button" id="cfg-tab-cg" onclick="selectConfigBike('cg')"
+            class="py-2.5 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition">
+            Honda CG 99
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 flex items-center justify-between">
+        <div>
+          <span id="cfg-summary-title" class="text-xs font-bold text-emerald-400 uppercase tracking-wider">Custo Total XRE 300</span>
+          <p id="cfg-summary-breakdown" class="text-[11px] text-slate-400 mt-0.5">Manutenção + Combustível</p>
+        </div>
+        <div id="cfg-summary-total-km" class="text-lg font-extrabold text-white">R$ 0,3477/km</div>
+      </div>
+
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+          <h2 id="cfg-form-heading" class="text-sm font-bold text-white">Parâmetros • Honda XRE 300</h2>
+          <button type="button" onclick="confirmResetBikeConfig()" class="text-xs font-semibold text-rose-400 underline">
+            Restaurar Padrão
+          </button>
+        </div>
+
+        <!-- Combustível Padrão -->
+        <div class="space-y-2">
+          <p class="text-xs font-bold text-sky-400">Combustível Padrão</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Consumo Médio (km/L)</label>
+              <input id="cfg-kml" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Preço Médio Litro (R$)</label>
+              <input id="cfg-pricel" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+          <p id="cfg-fuel-km-preview" class="text-[11px] text-slate-400">Custo combustível: R$ 0,1754/km</p>
+        </div>
+
+        <!-- Óleo -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-400">Óleo do Motor</p>
+            <span id="cfg-oil-rate-preview" class="text-[11px] text-slate-400">R$ 0,0629/km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label id="cfg-oil-price-label" class="block text-[11px] text-slate-400 mb-1">Valor Óleo 2L (R$)</label>
+              <input id="cfg-oil-price" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Troca a cada (km)</label>
+              <input id="cfg-oil-km" type="text" inputmode="numeric" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+
+          <div id="cfg-xre-leftover-row" class="flex items-center justify-between pt-1.5">
+            <div class="pr-2">
+              <p class="text-xs font-semibold text-slate-200">Aproveitar sobra dos 2L (1,45L/troca)</p>
+              <p class="text-[11px] text-slate-400">Óleo+Filtro cai para R$ 0,0520/km</p>
+            </div>
+            <div id="cfg-oil-switch" role="switch" aria-checked="false" onclick="toggleConfigOilLeftover()" class="toggle-switch"></div>
+          </div>
+        </div>
+
+        <!-- Filtro de Óleo -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-400">Filtro de Óleo</p>
+            <span id="cfg-filter-rate-preview" class="text-[11px] text-slate-400">R$ 0,0064/km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Valor Filtro (R$)</label>
+              <input id="cfg-filter-price" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Intervalo Troca (km)</label>
+              <input id="cfg-filter-km" type="text" inputmode="numeric" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pneu Traseiro -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-400">Pneu Traseiro</p>
+            <span id="cfg-rear-rate-preview" class="text-[11px] text-slate-400">R$ 0,0600/km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Valor Pneu (R$)</label>
+              <input id="cfg-rear-price" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Vida Útil (km)</label>
+              <input id="cfg-rear-km" type="text" inputmode="numeric" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Pneu Dianteiro -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-400">Pneu Dianteiro</p>
+            <span id="cfg-front-rate-preview" class="text-[11px] text-slate-400">R$ 0,0286/km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Valor Pneu (R$)</label>
+              <input id="cfg-front-price" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Vida Útil (km)</label>
+              <input id="cfg-front-km" type="text" inputmode="numeric" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Kit Relação -->
+        <div class="pt-2.5 border-t border-slate-800 space-y-2">
+          <div class="flex items-center justify-between">
+            <p class="text-xs font-bold text-amber-400">Kit Relação</p>
+            <span id="cfg-chain-rate-preview" class="text-[11px] text-slate-400">R$ 0,0144/km</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Valor Kit (R$)</label>
+              <input id="cfg-chain-price" type="text" inputmode="decimal" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Vida Útil (km)</label>
+              <input id="cfg-chain-km" type="text" inputmode="numeric" oninput="updateConfigPreview()"
+                class="w-full bg-appbg border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-white outline-none" />
+            </div>
+          </div>
+        </div>
+
+        <button type="button" onclick="saveBikeConfig()"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm py-3.5 rounded-2xl shadow-lg transition">
+          Salvar Configurações da Moto
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================================================================== -->
+    <!-- ABA 5: SYNC & BACKUP COMPARTILHADO (IPHONE + ANDROID)                -->
+    <!-- ==================================================================== -->
+    <section id="tab-sync" class="hidden space-y-3.5">
+
+      <!-- Card Instalação PWA (Android & iPhone) -->
+      <div class="bg-cardbg border border-emerald-500/35 rounded-2xl p-4 space-y-3 shadow-xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-bold text-white">Instalar na Tela Inicial</h2>
+            <p id="pwa-platform-hint" class="text-[11px] text-slate-400 mt-0.5">Compatível com Android Chrome e iPhone Safari</p>
+          </div>
+          <span id="pwa-status-pill" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+            Navegador
+          </span>
+        </div>
+
+        <button type="button" onclick="handleInstallClick()" id="sync-tab-install-btn"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-sm py-3 rounded-xl shadow transition">
+          📲 Instalar App na Tela Inicial
+        </button>
+      </div>
+
+      <!-- Card A: Sincronização Automática em Nuvem (iPhone <-> Android) -->
+      <div class="bg-cardbg border border-sky-500/35 rounded-2xl p-4 space-y-3.5 shadow-xl">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Nuvem em Tempo Real</span>
+            <h2 class="text-sm font-bold text-white">Sincronizar iPhone & Android</h2>
+          </div>
+          <span id="sync-cloud-badge" class="text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300">
+            Apenas Local
+          </span>
+        </div>
+
+        <p class="text-xs text-slate-300 leading-relaxed">
+          Use o mesmo <strong>Código de Sincronização</strong> (ou entre com Google) nos dois celulares. Tudo o que você salvar em um aparelho aparece automaticamente no outro sem duplicar.
+        </p>
+
+        <!-- Código Compartilhado -->
+        <div class="bg-appbg border border-slate-800 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="sync-room-code" class="text-[11px] font-bold text-slate-300">Código de Sincronização (6+ caracteres)</label>
+            <button type="button" onclick="generateRandomSyncCode()" class="text-[11px] font-bold text-sky-400 underline">
+              Gerar código novo
+            </button>
+          </div>
+
+          <div class="flex gap-2">
+            <input id="sync-room-code" type="text" placeholder="Ex: MOTO99" maxlength="24"
+              class="flex-1 bg-cardbg border border-slate-700 focus:border-sky-500 rounded-xl px-3 py-2.5 text-sm font-extrabold uppercase tracking-widest text-white outline-none" />
+            <button type="button" onclick="connectSyncCode()"
+              class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-extrabold text-xs px-4 py-2.5 rounded-xl active:scale-95 transition">
+              Conectar
+            </button>
+          </div>
+
+          <div id="sync-active-controls" class="hidden flex items-center justify-between pt-1.5 border-t border-slate-800/80 text-xs">
+            <span class="text-emerald-400 font-semibold">● Conectado: <strong id="sync-connected-code"></strong></span>
+            <div class="flex gap-3">
+              <button type="button" onclick="copySyncCode()" class="text-sky-400 font-bold underline">Copiar</button>
+              <button type="button" onclick="disconnectSyncCode()" class="text-rose-400 font-bold underline">Desconectar</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Login com Conta Google (Opcional) -->
+        <div class="pt-1">
+          <button type="button" id="google-auth-btn" onclick="handleGoogleSignIn()"
+            class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs py-3 px-4 rounded-xl flex items-center justify-center gap-2 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24">
+              <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.6l3.1-3.1C17.3 1.7 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+              <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+              <path fill="#FBBC05" d="M5.3 14.8c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3L1.6 7.4C.6 9.4 0 11.6 0 14s.6 4.6 1.6 6.6l3.7-2.8z"/>
+              <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.8C3.5 20.4 7.4 23 12 23z"/>
+            </svg>
+            <span id="google-auth-label">Entrar com Conta Google</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Card B: Transferência Direta entre Celulares (WhatsApp / Arquivo / Texto) -->
+      <div class="bg-cardbg border border-cardborder rounded-2xl p-4 space-y-3 shadow-xl">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Transferência Direta (Offline / WhatsApp)</span>
+          <h2 class="text-sm font-bold text-white">Enviar ou Receber Backup Manual</h2>
+        </div>
+
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Envie o arquivo de backup direto para o seu WhatsApp e abra no outro celular. Ao importar, você escolhe <strong>Mesclar</strong> para somar os turnos sem duplicar.
+        </p>
+
+        <div class="grid grid-cols-1 gap-2.5">
+          <button type="button" onclick="shareBackupDirect()"
+            class="w-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs py-3.5 px-4 rounded-xl shadow flex items-center justify-center gap-2 active:scale-95 transition">
+            <span>📤 Enviar Backup pro Outro Celular (WhatsApp / JSON)</span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <label class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs py-3 px-3 rounded-xl text-center cursor-pointer active:scale-95 transition">
+              📂 Importar Arquivo .json
+              <input type="file" accept=".json,application/json" onchange="handleImportFileSelection(event)" class="hidden" />
+            </label>
+
+            <button type="button" onclick="openPasteBackupModal()"
+              class="bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-bold text-xs py-3 px-3 rounded-xl active:scale-95 transition">
+              📋 Colar Texto Backup
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ====================================================================== -->
+  <!-- BARRA DE NAVEGAÇÃO INFERIOR FIXA (5 ABAS RESPONSIVAS)                  -->
+  <!-- ====================================================================== -->
+  <nav class="glass-tabbar fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800/90 px-1 pt-2">
+    <div class="max-w-lg mx-auto grid grid-cols-5 gap-0.5">
+      <button type="button" id="nav-turno" onclick="switchMainTab('turno')"
+        class="flex flex-col items-center justify-center py-1 text-emerald-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span class="text-[10px] font-bold">Turno</span>
+      </button>
+
+      <button type="button" id="nav-abastecer" onclick="switchMainTab('abastecer')"
+        class="flex flex-col items-center justify-center py-1 text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h11M9 21V3m6 18V8l3-3m0 0l2 2m-2-2v12a2 2 0 01-2 2h-1" />
+        </svg>
+        <span class="text-[10px] font-semibold">Abastecer</span>
+      </button>
+
+      <button type="button" id="nav-historico" onclick="switchMainTab('historico')"
+        class="flex flex-col items-center justify-center py-1 text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Histórico</span>
+      </button>
+
+      <button type="button" id="nav-custos" onclick="switchMainTab('custos')"
+        class="flex flex-col items-center justify-center py-1 text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Custos</span>
+      </button>
+
+      <button type="button" id="nav-sync" onclick="switchMainTab('sync')"
+        class="flex flex-col items-center justify-center py-1 text-slate-400 transition">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z" />
+        </svg>
+        <span class="text-[10px] font-semibold">Sync</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ====================================================================== -->
+  <!-- TOAST E MODAIS CUSTOMIZADOS (SEM alert() OU confirm())                 -->
+  <!-- ====================================================================== -->
+  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-text" class="bg-slate-800 border border-slate-700 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl whitespace-nowrap">
+      Mensagem
+    </div>
+  </div>
+
+  <!-- Modal Confirmação -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="bg-cardbg border border-slate-700 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="confirm-title" class="text-base font-bold text-white">Confirmar ação</h3>
+      <p id="confirm-msg" class="text-xs text-slate-300 leading-relaxed">Deseja continuar?</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button type="button" onclick="closeConfirmModal()" class="bg-slate-800 text-slate-200 font-bold text-xs py-3 rounded-xl">
+          Cancelar
+        </button>
+        <button type="button" id="confirm-yes-btn" class="bg-rose-500 text-white font-bold text-xs py-3 rounded-xl">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Ajuda Instalação PWA (iPhone Safari & Android Chrome) -->
+  <div id="install-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
+    <div class="bg-cardbg border border-slate-700 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl mb-4">
+      <div class="flex items-center justify-between">
+        <h3 id="install-modal-title" class="text-base font-bold text-white">Instalar na Tela Inicial</h3>
+        <button type="button" onclick="closeInstallModal()" class="text-slate-400 font-bold px-2 py-1">✕</button>
+      </div>
+      <div id="install-modal-body" class="space-y-2.5 text-xs text-slate-300 leading-relaxed"></div>
+      <button type="button" onclick="closeInstallModal()" class="w-full bg-emerald-500 text-slate-950 font-extrabold text-xs py-3 rounded-xl">
+        Entendi
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Escolha de Importação (Mesclar vs Substituir) -->
+  <div id="import-choice-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="bg-cardbg border border-slate-700 rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-bold text-white">Como deseja importar o backup?</h3>
+      <p id="import-preview-info" class="text-xs text-slate-300 leading-relaxed">
+        Encontramos registros no arquivo. Escolha como aplicar neste aparelho:
+      </p>
+      <div class="space-y-2">
+        <button type="button" onclick="executeImport('merge')"
+          class="w-full bg-emerald-500 text-slate-950 font-extrabold text-xs py-3 px-4 rounded-xl text-left">
+          ✨ Mesclar (Recomendado)
+          <span class="block text-[10px] font-semibold opacity-80">Soma os turnos dos dois celulares sem duplicar</span>
+        </button>
+        <button type="button" onclick="executeImport('replace')"
+          class="w-full bg-slate-800 border border-slate-700 text-white font-bold text-xs py-3 px-4 rounded-xl text-left">
+          🔄 Substituir tudo
+          <span class="block text-[10px] font-normal text-slate-400">Apaga os dados atuais e usa exatamente o backup</span>
+        </button>
+        <button type="button" onclick="closeImportChoiceModal()"
+          class="w-full text-slate-400 font-bold text-xs py-2 text-center">
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Colar Texto de Backup -->
+  <div id="paste-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-cardbg border border-slate-700 rounded-3xl max-w-sm w-full p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Colar Texto do Backup</h3>
+        <button type="button" onclick="closePasteModal()" class="text-slate-400 font-bold px-2 py-1">✕</button>
+      </div>
+      <textarea id="paste-backup-textarea" rows="5" placeholder="Cole aqui o texto JSON recebido no WhatsApp..."
+        class="w-full bg-appbg border border-slate-700 rounded-xl p-3 text-xs text-white outline-none"></textarea>
+      <button type="button" onclick="processPastedBackup()"
+        class="w-full bg-emerald-500 text-slate-950 font-extrabold text-xs py-3 rounded-xl">
+        Continuar Importação
+      </button>
+    </div>
+  </div>
+
+  <!-- ====================================================================== -->
+  <!-- SCRIPT PRINCIPAL + FIREBASE SYNC (MODULAR)                             -->
+  <!-- ====================================================================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInAnonymously,
+      signInWithCustomToken,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      getDoc,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /* ========================================================================
+       1. GERAÇÃO DINÂMICA DE ÍCONES PNG (192x192 e 512x512), MANIFEST E SW
+       ======================================================================== */
+    function renderMotoIconDataURL(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Fundo escuro #0b0f14
+      ctx.fillStyle = '#0b0f14';
+      ctx.fillRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const r = size * 0.38;
+
+      // Arco de velocímetro em verde esmeralda #10b981
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, Math.PI * 0.78, Math.PI * 2.22);
+      ctx.lineWidth = size * 0.055;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#10b981';
+      ctx.stroke();
+
+      // Ponteiro estilizado
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + r * 0.62, cy - r * 0.45);
+      ctx.lineWidth = size * 0.045;
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#34d399';
+      ctx.stroke();
+
+      // Centro do velocímetro
+      ctx.beginPath();
+      ctx.arc(cx, cy, size * 0.06, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Texto R$ na base
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${Math.round(size * 0.16)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('R$', cx, cy + r * 0.72);
+
+      return canvas.toDataURL('image/png');
+    }
+
+    let deferredInstallPrompt = null;
+
+    function setupPWAAssets() {
+      try {
+        const icon192 = renderMotoIconDataURL(192);
+        const icon512 = renderMotoIconDataURL(512);
+
+        const appleLink = document.getElementById('apple-touch-icon');
+        if (appleLink) appleLink.href = icon512;
+
+        // Web App Manifest Dinâmico via Blob URL
+        const manifestObj = {
+          name: 'Controle Moto & Entregas',
+          short_name: 'Controle Moto',
+          start_url: location.href,
+          display: 'standalone',
+          background_color: '#0b0f14',
+          theme_color: '#0b0f14',
+          orientation: 'portrait',
+          icons: [
+            { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const manifestLink = document.getElementById('dynamic-manifest');
+        if (manifestLink) manifestLink.href = manifestURL;
+
+        // Service Worker mínimo via Blob URL (quando em HTTPS/localhost) para habilitar beforeinstallprompt no Android
+        if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+          const swCode = `
+            self.addEventListener('install', (e) => self.skipWaiting());
+            self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+            self.addEventListener('fetch', (e) => {});
+          `;
+          const swBlob = new Blob([swCode], { type: 'application/javascript' });
+          const swURL = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swURL).catch(() => {});
+        }
+      } catch (err) {
+        console.warn('Aviso PWA assets:', err);
+      }
+
+      updatePWAInstallUI();
+    }
+
+    function isAppStandalone() {
+      return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+    }
+
+    function updatePWAInstallUI() {
+      const topBtn = document.getElementById('header-install-btn');
+      const syncBtn = document.getElementById('sync-tab-install-btn');
+      const pill = document.getElementById('pwa-status-pill');
+      const hint = document.getElementById('pwa-platform-hint');
+
+      if (isAppStandalone()) {
+        if (topBtn) {
+          topBtn.textContent = '✓ App Instalado';
+          topBtn.className = 'text-[11px] font-bold text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-2.5 py-1.5 rounded-xl';
+        }
+        if (syncBtn) {
+          syncBtn.textContent = '✓ App Instalado na Tela Inicial';
+          syncBtn.className = 'w-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-extrabold text-sm py-3 rounded-xl';
+        }
+        if (pill) {
+          pill.textContent = 'Instalado (Standalone)';
+          pill.className = 'text-[10px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+        }
+        if (hint) hint.textContent = 'Rodando em tela cheia como aplicativo nativo.';
+      }
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      updatePWAInstallUI();
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      updatePWAInstallUI();
+      showToast('App instalado na tela inicial!');
+    });
+
+    window.handleInstallClick = async function () {
+      if (isAppStandalone()) {
+        showToast('O aplicativo já está instalado na tela inicial!');
+        return;
+      }
+
+      // Android Chrome com prompt nativo pronto
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const { outcome } = await deferredInstallPrompt.userChoice;
+        if (outcome === 'accepted') {
+          deferredInstallPrompt = null;
+          updatePWAInstallUI();
+        }
+        return;
+      }
+
+      // Detecção de plataforma para instrução clara
+      const ua = navigator.userAgent || '';
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const isAndroid = /Android/i.test(ua);
+
+      const titleEl = document.getElementById('install-modal-title');
+      const bodyEl = document.getElementById('install-modal-body');
+
+      if (isIOS) {
+        titleEl.textContent = 'Instalar no iPhone (Safari)';
+        bodyEl.innerHTML = `
+          <ol class="list-decimal list-inside space-y-2">
+            <li>Certifique-se de estar abrindo este link no navegador <strong>Safari</strong>.</li>
+            <li>Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior).</li>
+            <li>Role para baixo e toque em <strong>"Adicionar à Tela de Início"</strong>.</li>
+            <li>Toque em <strong>Adicionar</strong> no canto superior direito.</li>
+          </ol>
+        `;
+      } else if (isAndroid) {
+        titleEl.textContent = 'Instalar no Android (Chrome)';
+        bodyEl.innerHTML = `
+          <ol class="list-decimal list-inside space-y-2">
+            <li>Toque no menu <strong>⋮ (3 pontinhos)</strong> no canto superior direito do Chrome.</li>
+            <li>Toque em <strong>"Adicionar à tela inicial"</strong> ou <strong>"Instalar aplicativo"</strong>.</li>
+            <li>Confirme tocando em <strong>Instalar / Adicionar</strong>.</li>
+          </ol>
+        `;
+      } else {
+        titleEl.textContent = 'Instalar no Celular';
+        bodyEl.innerHTML = `
+          <p><strong>No Android (Chrome):</strong> Menu ⋮ → <em>Adicionar à tela inicial</em>.</p>
+          <p><strong>No iPhone (Safari):</strong> Botão <em>Compartilhar</em> → <em>Adicionar à Tela de Início</em>.</p>
+        `;
+      }
+
+      document.getElementById('install-modal').classList.remove('hidden');
+    };
+
+    window.closeInstallModal = function () {
+      document.getElementById('install-modal').classList.add('hidden');
+    };
+
+    /* ========================================================================
+       2. PARÂMETROS PADRÃO DAS DUAS MOTOS (XRE 300 E CG 99)
+       ======================================================================== */
+    const LOCAL_STORAGE_KEY = 'controle_moto_entregas_v3';
+    const SYNC_CODE_STORAGE_KEY = 'controle_moto_sync_code_v3';
+
+    const DEFAULT_BIKES = {
+      xre: {
+        name: 'Honda XRE 300',
+        shortName: 'XRE 300',
+        defaultKmL: 24.50,
+        defaultPricePerL: 4.30, // 4.30 / 24.5 = 0.1755/km
+        defaultGasPrice: 5.89,
+        defaultEthPrice: 3.89,
+        oilPrice: 88.00,
+        oilKm: 1400,
+        useOilLeftover: false,
+        filterPrice: 18.00,
+        filterKm: 2800,
+        rearTirePrice: 600.00,
+        rearTireKm: 10000,
+        frontTirePrice: 500.00,
+        frontTireKm: 17500,
+        chainPrice: 288.00,
+        chainKm: 20000
+      },
+      cg: {
+        name: 'Honda CG 99',
+        shortName: 'CG 99',
+        defaultKmL: 35.00,
+        defaultPricePerL: 5.89,
+        defaultGasPrice: 5.89,
+        oilPrice: 38.00,
+        oilKm: 1000,
+        useOilLeftover: false,
+        filterPrice: 0.00,
+        filterKm: 1000,
+        rearTirePrice: 350.00,
+        rearTireKm: 15000,
+        frontTirePrice: 290.00,
+        frontTireKm: 20000,
+        chainPrice: 140.00,
+        chainKm: 15000
+      }
+    };
+
+    let appState = {
+      updatedAt: Date.now(),
+      bikes: JSON.parse(JSON.stringify(DEFAULT_BIKES)),
+      turns: [],
+      wear: {
+        xre: { oil: 0, filter: 0, rear: 0, front: 0, chain: 0, updatedAt: 0 },
+        cg:  { oil: 0, filter: 0, rear: 0, front: 0, chain: 0, updatedAt: 0 }
+      }
+    };
+
+    let turnBike = 'xre';
+    let turnModality = 'uber';
+    let turnFuelMode = 'avg';
+    let refuelTabBike = 'xre';
+    let histBikeFilter = 'all';
+    let histModFilter = 'all';
+    let wearBikeTab = 'xre';
+    let configBike = 'xre';
+    let confirmAction = null;
+    let pendingImportData = null;
+
+    /* ========================================================================
+       3. UTILITÁRIOS DE FORMATAÇÃO
+       ======================================================================== */
+    function parseNum(v) {
+      if (typeof v === 'number') return isNaN(v) || v < 0 ? 0 : v;
+      if (!v) return 0;
+      const clean = String(v).trim().replace(/\./g, '').replace(',', '.');
+      const n = parseFloat(clean);
+      return isNaN(n) || n < 0 ? 0 : n;
+    }
+
+    function fmtBRL(n) {
+      return (n || 0).toLocaleString('pt-BR', {
+        style: 'currency',
+        currency: 'BRL',
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function fmtRate(n) {
+      return 'R$ ' + (n || 0).toFixed(4).replace('.', ',') + '/km';
+    }
+
+    function fmtDec(n, digits = 2) {
+      return (n || 0).toFixed(digits).replace('.', ',');
+    }
+
+    function todayISO() {
+      const now = new Date();
+      return new Date(now - now.getTimezoneOffset() * 60000).toISOString().split('T')[0];
+    }
+
+    function fmtDateBR(iso) {
+      if (!iso) return '';
+      const p = iso.split('-');
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : iso;
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-text').textContent = msg;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 2500);
+    }
+
+    /* ========================================================================
+       4. CACHE LOCAL (LOCALSTORAGE) + MESCLAGEM INTELIGENTE SEM DUPLICAR
+       ======================================================================== */
+    function loadLocalState() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.bikes) {
+            appState.bikes.xre = { ...DEFAULT_BIKES.xre, ...parsed.bikes.xre };
+            appState.bikes.cg = { ...DEFAULT_BIKES.cg, ...parsed.bikes.cg };
+          }
+          if (Array.isArray(parsed.turns)) {
+            appState.turns = parsed.turns;
+          }
+          if (parsed.wear) {
+            appState.wear.xre = { ...appState.wear.xre, ...parsed.wear.xre };
+            appState.wear.cg = { ...appState.wear.cg, ...parsed.wear.cg };
+          }
+          if (parsed.updatedAt) {
+            appState.updatedAt = parsed.updatedAt;
+          }
+        }
+      } catch (e) {
+        console.error('Erro ao carregar cache local:', e);
+      }
+    }
+
+    function saveStateAndSync() {
+      appState.updatedAt = Date.now();
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {
+        console.error('Erro ao salvar cache local:', e);
+      }
+      pushStateToCloud();
+    }
+
+    // Mescla dois estados (ex: iPhone + Android) pelo ID único e timestamp sem duplicar turnos
+    function mergeStates(localObj, incomingObj) {
+      if (!incomingObj) return localObj;
+
+      const mergedTurnsMap = new Map();
+      (localObj.turns || []).forEach(t => {
+        if (t && t.id) mergedTurnsMap.set(String(t.id), t);
+      });
+      (incomingObj.turns || []).forEach(t => {
+        if (!t || !t.id) return;
+        const existing = mergedTurnsMap.get(String(t.id));
+        if (!existing || (t.updatedAt || 0) >= (existing.updatedAt || 0)) {
+          mergedTurnsMap.set(String(t.id), t);
+        }
+      });
+
+      const mergedTurns = Array.from(mergedTurnsMap.values()).sort((a, b) =>
+        (b.date + String(b.id)).localeCompare(a.date + String(a.id))
+      );
+
+      // Configurações mais recentes prevalecem
+      const useIncomingMeta = (incomingObj.updatedAt || 0) > (localObj.updatedAt || 0);
+      const mergedBikes = {
+        xre: { ...DEFAULT_BIKES.xre, ...(useIncomingMeta ? incomingObj.bikes?.xre : localObj.bikes?.xre) },
+        cg:  { ...DEFAULT_BIKES.cg,  ...(useIncomingMeta ? incomingObj.bikes?.cg  : localObj.bikes?.cg) }
+      };
+
+      const mergeWearBike = (bKey) => {
+        const lw = localObj.wear?.[bKey] || { oil: 0, filter: 0, rear: 0, front: 0, chain: 0, updatedAt: 0 };
+        const iw = incomingObj.wear?.[bKey] || { oil: 0, filter: 0, rear: 0, front: 0, chain: 0, updatedAt: 0 };
+        if ((iw.updatedAt || 0) > (lw.updatedAt || 0)) return { ...lw, ...iw };
+        return {
+          oil: Math.max(lw.oil || 0, iw.oil || 0),
+          filter: Math.max(lw.filter || 0, iw.filter || 0),
+          rear: Math.max(lw.rear || 0, iw.rear || 0),
+          front: Math.max(lw.front || 0, iw.front || 0),
+          chain: Math.max(lw.chain || 0, iw.chain || 0),
+          updatedAt: Math.max(lw.updatedAt || 0, iw.updatedAt || 0)
+        };
+      };
+
+      return {
+        updatedAt: Math.max(localObj.updatedAt || 0, incomingObj.updatedAt || 0),
+        bikes: mergedBikes,
+        turns: mergedTurns,
+        wear: {
+          xre: mergeWearBike('xre'),
+          cg: mergeWearBike('cg')
+        }
+      };
+    }
+
+    /* ========================================================================
+       5. FIREBASE (AUTH + FIRESTORE) PARA SYNC ENTRE IPHONE E ANDROID
+       ======================================================================== */
+    let fbAuth = null;
+    let fbDb = null;
+    let fbUser = null;
+    let activeSyncCode = localStorage.getItem(SYNC_CODE_STORAGE_KEY) || '';
+    let unsubscribeSnapshot = null;
+    let isApplyingRemoteUpdate = false;
+
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'controle-moto-entregas';
+
+    async function initFirebaseSync() {
+      try {
+        if (typeof __firebase_config === 'undefined') {
+          updateCloudStatusUI('local', 'Local');
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        fbAuth = getAuth(app);
+        fbDb = getFirestore(app);
+
+        // RULE 3: Autenticar primeiro e aguardar antes de qualquer operação no Firestore
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(fbAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(fbAuth);
+        }
+
+        fbUser = fbAuth.currentUser;
+
+        onAuthStateChanged(fbAuth, (user) => {
+          fbUser = user;
+          updateGoogleAuthButtonUI();
+          attachCloudListener();
+        });
+
+        attachCloudListener();
+      } catch (err) {
+        console.warn('Modo offline/local ativo:', err);
+        updateCloudStatusUI('local', 'Offline');
+      }
+    }
+
+    function getActiveCloudDocRef() {
+      if (!fbDb || !fbUser) return null;
+
+      // Prioridade 1: Código de Sincronização compartilhado (conecta iPhone + Android facilmente)
+      if (activeSyncCode && activeSyncCode.length >= 4) {
+        const sanitized = activeSyncCode.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        return doc(fbDb, 'artifacts', appId, 'public', 'data', 'shared_sync_rooms', sanitized);
+      }
+
+      // Prioridade 2: Usuário autenticado com Google (não anônimo)
+      if (!fbUser.isAnonymous) {
+        return doc(fbDb, 'artifacts', appId, 'users', fbUser.uid, 'app_state', 'main');
+      }
+
+      return null;
+    }
+
+    function attachCloudListener() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+
+      const docRef = getActiveCloudDocRef();
+      if (!docRef) {
+        updateCloudStatusUI('local', 'Local');
+        updateSyncTabUI();
+        return;
+      }
+
+      updateCloudStatusUI('syncing', 'Sincronizando...');
+      updateSyncTabUI();
+
+      unsubscribeSnapshot = onSnapshot(
+        docRef,
+        (snap) => {
+          if (snap.exists()) {
+            const remoteData = snap.data();
+            const merged = mergeStates(appState, remoteData);
+            const changed = JSON.stringify(merged.turns) !== JSON.stringify(appState.turns) ||
+                            (remoteData.updatedAt || 0) > (appState.updatedAt || 0);
+
+            if (changed) {
+              isApplyingRemoteUpdate = true;
+              appState = merged;
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+              refreshAllUI();
+              isApplyingRemoteUpdate = false;
+            }
+          } else {
+            // Primeiro envio deste código para a nuvem
+            pushStateToCloud();
+          }
+          updateCloudStatusUI('synced', 'Sincronizado');
+        },
+        (error) => {
+          console.error('Erro onSnapshot Firestore:', error);
+          updateCloudStatusUI('offline', 'Offline');
+        }
+      );
+    }
+
+    async function pushStateToCloud() {
+      if (isApplyingRemoteUpdate) return;
+      const docRef = getActiveCloudDocRef();
+      if (!docRef || !fbUser) return;
+
+      try {
+        updateCloudStatusUI('syncing', 'Salvando...');
+        await setDoc(docRef, appState, { merge: true });
+        updateCloudStatusUI('synced', 'Sincronizado');
+      } catch (e) {
+        console.warn('Falha ao enviar para nuvem (salvo localmente):', e);
+        updateCloudStatusUI('offline', 'Offline');
+      }
+    }
+
+    function updateCloudStatusUI(state, text) {
+      const dot = document.getElementById('cloud-dot');
+      const label = document.getElementById('cloud-label');
+      const badge = document.getElementById('sync-cloud-badge');
+
+      if (label) label.textContent = text;
+      if (badge) badge.textContent = text;
+
+      if (!dot) return;
+      if (state === 'synced') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        if (badge) badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+      } else if (state === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+        if (badge) badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        if (badge) badge.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300';
+      }
+    }
+
+    function updateSyncTabUI() {
+      const input = document.getElementById('sync-room-code');
+      const activeBox = document.getElementById('sync-active-controls');
+      const codeLabel = document.getElementById('sync-connected-code');
+
+      if (activeSyncCode) {
+        if (input) input.value = activeSyncCode;
+        if (activeBox) activeBox.classList.remove('hidden');
+        if (codeLabel) codeLabel.textContent = activeSyncCode;
+      } else {
+        if (activeBox) activeBox.classList.add('hidden');
+      }
+    }
+
+    window.generateRandomSyncCode = function () {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'MOTO-';
+      for (let i = 0; i < 4; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      document.getElementById('sync-room-code').value = code;
+    };
+
+    window.connectSyncCode = async function () {
+      const raw = document.getElementById('sync-room-code').value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+      if (raw.length < 4) {
+        showToast('Digite um código com pelo menos 4 caracteres.');
+        return;
+      }
+      activeSyncCode = raw;
+      localStorage.setItem(SYNC_CODE_STORAGE_KEY, activeSyncCode);
+      updateSyncTabUI();
+
+      if (fbDb && fbUser) {
+        try {
+          const docRef = getActiveCloudDocRef();
+          const snap = await getDoc(docRef);
+          if (snap.exists()) {
+            appState = mergeStates(appState, snap.data());
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(appState));
+            refreshAllUI();
+          }
+          await pushStateToCloud();
+          attachCloudListener();
+          showToast(`Conectado ao código ${activeSyncCode}!`);
+        } catch (e) {
+          showToast('Código salvo! Sincronizará quando houver rede.');
+        }
+      } else {
+        showToast(`Código ${activeSyncCode} salvo neste aparelho!`);
+      }
+    };
+
+    window.disconnectSyncCode = function () {
+      activeSyncCode = '';
+      localStorage.removeItem(SYNC_CODE_STORAGE_KEY);
+      document.getElementById('sync-room-code').value = '';
+      attachCloudListener();
+      showToast('Sincronização por código desconectada.');
+    };
+
+    window.copySyncCode = function () {
+      if (!activeSyncCode) return;
+      const ta = document.createElement('textarea');
+      ta.value = activeSyncCode;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Código ${activeSyncCode} copiado! Cole no outro celular.`);
+      } catch (e) {
+        showToast(`Código: ${activeSyncCode}`);
+      }
+      document.body.removeChild(ta);
+    };
+
+    function updateGoogleAuthButtonUI() {
+      const lbl = document.getElementById('google-auth-label');
+      if (!lbl) return;
+      if (fbUser && !fbUser.isAnonymous) {
+        lbl.textContent = `Conectado: ${fbUser.email || fbUser.displayName || 'Conta Google'} (Sair)`;
+      } else {
+        lbl.textContent = 'Entrar com Conta Google';
+      }
+    }
+
+    window.handleGoogleSignIn = async function () {
+      if (!fbAuth) {
+        showToast('Use o Código de Sincronização ou o Backup WhatsApp acima.');
+        return;
+      }
+      try {
+        if (fbUser && !fbUser.isAnonymous) {
+          await signOut(fbAuth);
+          await signInAnonymously(fbAuth);
+          showToast('Desconectado da Conta Google.');
+        } else {
+          const provider = new GoogleAuthProvider();
+          await signInWithPopup(fbAuth, provider);
+          showToast('Conta Google conectada!');
+        }
+      } catch (e) {
+        showToast('Use o Código de Sincronização acima para ligar os 2 celulares.');
+      }
+    };
+
+    /* ========================================================================
+       6. TRANSFERÊNCIA DIRETA (WHATSAPP / ARQUIVO JSON / TEXTO COLADO)
+       ======================================================================== */
+    window.shareBackupDirect = async function () {
+      const payload = {
+        app: 'Controle Moto & Entregas',
+        exportedAt: new Date().toISOString(),
+        data: appState
+      };
+      const jsonStr = JSON.stringify(payload, null, 2);
+      const fileName = `backup-moto-${todayISO()}.json`;
+
+      // Tenta Web Share API com arquivo (ideal para mandar no WhatsApp no iPhone e Android)
+      try {
+        const file = new File([jsonStr], fileName, { type: 'application/json' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            title: 'Backup Controle Moto & Entregas',
+            text: 'Backup dos turnos e custos da XRE 300 e CG 99',
+            files: [file]
+          });
+          return;
+        }
+      } catch (e) {
+        // Segue para fallback de download
+      }
+
+      // Fallback: Download direto do .json
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('Arquivo .json baixado! Envie pelo WhatsApp.');
+    };
+
+    window.handleImportFileSelection = function (event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        prepareImportData(e.target.result);
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    };
+
+    window.openPasteBackupModal = function () {
+      document.getElementById('paste-backup-textarea').value = '';
+      document.getElementById('paste-modal').classList.remove('hidden');
+    };
+
+    window.closePasteModal = function () {
+      document.getElementById('paste-modal').classList.add('hidden');
+    };
+
+    window.processPastedBackup = function () {
+      const text = document.getElementById('paste-backup-textarea').value.trim();
+      if (!text) {
+        showToast('Cole o texto do backup primeiro.');
+        return;
+      }
+      closePasteModal();
+      prepareImportData(text);
+    };
+
+    function prepareImportData(rawText) {
+      try {
+        const parsed = JSON.parse(rawText);
+        const imported = parsed.data ? parsed.data : parsed;
+        if (!imported || (!Array.isArray(imported.turns) && !imported.bikes)) {
+          showToast('Formato de backup inválido.');
+          return;
+        }
+        pendingImportData = imported;
+        const count = Array.isArray(imported.turns) ? imported.turns.length : 0;
+        document.getElementById('import-preview-info').textContent =
+          `Backup válido com ${count} ${count === 1 ? 'turno registrado' : 'turnos registrados'}. Como deseja importar?`;
+        document.getElementById('import-choice-modal').classList.remove('hidden');
+      } catch (e) {
+        showToast('Erro ao ler backup: texto ou arquivo inválido.');
+      }
+    }
+
+    window.closeImportChoiceModal = function () {
+      document.getElementById('import-choice-modal').classList.add('hidden');
+      pendingImportData = null;
+    };
+
+    window.executeImport = function (mode) {
+      if (!pendingImportData) return;
+
+      if (mode === 'merge') {
+        appState = mergeStates(appState, pendingImportData);
+        showToast('Turnos mesclados sem duplicar!');
+      } else {
+        appState = {
+          updatedAt: Date.now(),
+          bikes: {
+            xre: { ...DEFAULT_BIKES.xre, ...(pendingImportData.bikes?.xre || {}) },
+            cg:  { ...DEFAULT_BIKES.cg,  ...(pendingImportData.bikes?.cg || {}) }
+          },
+          turns: Array.isArray(pendingImportData.turns) ? pendingImportData.turns : [],
+          wear: {
+            xre: { ...appState.wear.xre, ...(pendingImportData.wear?.xre || {}) },
+            cg:  { ...appState.wear.cg,  ...(pendingImportData.wear?.cg || {}) }
+          }
+        };
+        showToast('Backup substituído com sucesso!');
+      }
+
+      saveStateAndSync();
+      refreshAllUI();
+      closeImportChoiceModal();
+    };
+
+    /* ========================================================================
+       7. CÁLCULO DE TAXAS DE MANUTENÇÃO POR MOTO
+       ======================================================================== */
+    function getBikeMaintRates(bikeKey) {
+      const b = appState.bikes[bikeKey];
+
+      let effectiveOilCost = b.oilPrice;
+      if (bikeKey === 'xre' && b.useOilLeftover) {
+        // 1,45 L por troca (1,45 / 2 = 0,725 do galão de 2L -> R$ 63,80)
+        effectiveOilCost = b.oilPrice * 0.725;
+      }
+      const oilPerKm = b.oilKm > 0 ? effectiveOilCost / b.oilKm : 0;
+      const filterPerKm = b.filterKm > 0 ? b.filterPrice / b.filterKm : 0;
+      const rearPerKm = b.rearTireKm > 0 ? b.rearTirePrice / b.rearTireKm : 0;
+      const frontPerKm = b.frontTireKm > 0 ? b.frontTirePrice / b.frontTireKm : 0;
+      const chainPerKm = b.chainKm > 0 ? b.chainPrice / b.chainKm : 0;
+
+      return {
+        oilPerKm,
+        filterPerKm,
+        oilFilterPerKm: oilPerKm + filterPerKm,
+        rearPerKm,
+        frontPerKm,
+        chainPerKm,
+        totalMaintPerKm: oilPerKm + filterPerKm + rearPerKm + frontPerKm + chainPerKm
+      };
+    }
+
+    /* ========================================================================
+       8. ABA 1: NOVO TURNO
+       ======================================================================== */
+    window.selectTurnBike = function (bike) {
+      turnBike = bike;
+
+      const btnXre = document.getElementById('btn-bike-xre');
+      const btnCg = document.getElementById('btn-bike-cg');
+      const badgeIcon = document.getElementById('header-badge-icon');
+
+      if (bike === 'xre') {
+        btnXre.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]';
+        btnCg.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]';
+        badgeIcon.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-lg shrink-0';
+
+        document.getElementById('modality-lock-badge').classList.add('hidden');
+        document.getElementById('turn-xre-oil-box').classList.remove('hidden');
+
+        const sw = document.getElementById('turn-oil-switch');
+        sw.classList.toggle('active', Boolean(appState.bikes.xre.useOilLeftover));
+      } else {
+        btnCg.className = 'py-2.5 px-3 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-white font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]';
+        btnXre.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm flex flex-col items-center justify-center transition active:scale-[0.98]';
+        badgeIcon.className = 'w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-700 flex items-center justify-center shadow-lg shrink-0';
+
+        // Regra obrigatória: CG 99 força Entregas e bloqueia Uber Moto
+        turnModality = 'entregas';
+        document.getElementById('modality-lock-badge').classList.remove('hidden');
+        document.getElementById('turn-xre-oil-box').classList.add('hidden');
+      }
+
+      updateModalityUI();
+      syncTurnFuelDefaults();
+      renderTurnRefuelInputs();
+      recalculateTurn();
+    };
+
+    window.selectTurnModality = function (mod) {
+      if (turnBike === 'cg' && mod === 'uber') {
+        showToast('CG 99: apenas Entregas (não cabe passageiro).');
+        return;
+      }
+      turnModality = mod;
+      updateModalityUI();
+    };
+
+    function updateModalityUI() {
+      const btnUber = document.getElementById('btn-mod-uber');
+      const btnEnt = document.getElementById('btn-mod-entregas');
+
+      if (turnBike === 'cg') {
+        btnUber.className = 'py-2.5 px-3 rounded-xl border border-slate-800/60 bg-appbg/50 text-slate-600 font-bold text-xs flex items-center justify-center gap-1.5 opacity-50 cursor-not-allowed';
+        btnUber.innerHTML = '<span>🔒 Uber Moto</span>';
+      } else {
+        btnUber.innerHTML = '<span>Uber Moto</span>';
+        btnUber.className = turnModality === 'uber'
+          ? 'py-2.5 px-3 rounded-xl border border-emerald-500 bg-emerald-500/15 text-emerald-300 font-bold text-xs flex items-center justify-center gap-1.5 transition'
+          : 'py-2.5 px-3 rounded-xl border border-slate-800 bg-appbg/80 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 transition';
+      }
+
+      btnEnt.className = turnModality === 'entregas'
+        ? 'py-2.5 px-3 rounded-xl border border-sky-500 bg-sky-500/15 text-sky-300 font-bold text-xs flex items-center justify-center gap-1.5 transition'
+        : 'py-2.5 px-3 rounded-xl border border-slate-800 bg-appbg/80 text-slate-400 font-bold text-xs flex items-center justify-center gap-1.5 transition';
+    }
+
+    window.toggleTurnOilLeftover = function () {
+      appState.bikes.xre.useOilLeftover = !appState.bikes.xre.useOilLeftover;
+      document.getElementById('turn-oil-switch').classList.toggle('active', appState.bikes.xre.useOilLeftover);
+      saveStateAndSync();
+      recalculateTurn();
+    };
+
+    function syncTurnFuelDefaults() {
+      const b = appState.bikes[turnBike];
+      document.getElementById('turn-custom-kml').value = fmtDec(b.defaultKmL, 2);
+      document.getElementById('turn-custom-price-l').value = fmtDec(b.defaultPricePerL, 2);
+    }
+
+    window.setTurnFuelMode = function (mode) {
+      turnFuelMode = mode;
+      const btnAvg = document.getElementById('btn-fmode-avg');
+      const btnRef = document.getElementById('btn-fmode-refuel');
+      const panelAvg = document.getElementById('turn-fmode-avg-panel');
+      const panelRef = document.getElementById('turn-fmode-refuel-panel');
+
+      if (mode === 'avg') {
+        btnAvg.className = 'py-1.5 px-2 text-xs font-bold rounded-lg bg-sky-500 text-slate-950 transition';
+        btnRef.className = 'py-1.5 px-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
+        panelAvg.classList.remove('hidden');
+        panelRef.classList.add('hidden');
+      } else {
+        btnRef.className = 'py-1.5 px-2 text-xs font-bold rounded-lg bg-sky-500 text-slate-950 transition';
+        btnAvg.className = 'py-1.5 px-2 text-xs font-bold rounded-lg text-slate-400 hover:text-white transition';
+        panelRef.classList.remove('hidden');
+        panelAvg.classList.add('hidden');
+        renderTurnRefuelInputs();
+      }
+      recalculateTurn();
+    };
+
+    function renderTurnRefuelInputs() {
+      const container = document.getElementById('turn-refuel-inputs-container');
+      if (turnBike === 'cg') {
+        container.innerHTML = `
+          <div class="bg-appbg border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-amber-400">⛽ Gasolina (CG 99)</span>
+              <span id="tref-cg-liters" class="text-xs font-bold text-slate-300">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="tref-cg-val" type="text" inputmode="decimal" placeholder="0,00" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Preço/L (R$)</label>
+                <input id="tref-cg-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.cg.defaultGasPrice || 5.89, 2)}" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="bg-appbg border border-amber-500/25 rounded-xl p-2.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-amber-400">⛽ Gasolina</span>
+              <span id="tref-xre-gas-liters" class="text-xs font-bold text-amber-300">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="tref-xre-gas-val" type="text" inputmode="decimal" placeholder="Ex: 5,89" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Preço/L (R$)</label>
+                <input id="tref-xre-gas-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.xre.defaultGasPrice || 5.89, 2)}" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-appbg border border-emerald-500/25 rounded-xl p-2.5 space-y-2">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-bold text-emerald-400">🌱 Etanol</span>
+              <span id="tref-xre-eth-liters" class="text-xs font-bold text-emerald-300">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="tref-xre-eth-val" type="text" inputmode="decimal" placeholder="Ex: 15,00" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">Preço/L (R$)</label>
+                <input id="tref-xre-eth-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.xre.defaultEthPrice || 3.89, 2)}" oninput="recalculateTurn()"
+                  class="w-full bg-cardbg border border-slate-700 rounded-lg px-2.5 py-2 text-sm font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.recalculateTurn = function () {
+      const km = parseNum(document.getElementById('turn-km').value);
+      const gross = parseNum(document.getElementById('turn-gross').value);
+      const hours = parseNum(document.getElementById('turn-hours').value);
+      const minutes = parseNum(document.getElementById('turn-minutes').value);
+
+      const maintRates = getBikeMaintRates(turnBike);
+
+      let fuelCost = 0;
+      let fuelPerKm = 0;
+      let appliedKmL = 0;
+      let litersUsed = 0;
+
+      if (turnFuelMode === 'avg') {
+        const kml = parseNum(document.getElementById('turn-custom-kml').value);
+        const priceL = parseNum(document.getElementById('turn-custom-price-l').value);
+        appliedKmL = kml;
+        fuelPerKm = kml > 0 ? priceL / kml : 0;
+        fuelCost = km * fuelPerKm;
+        litersUsed = kml > 0 ? km / kml : 0;
+
+        document.getElementById('turn-avg-computed-hint').innerHTML =
+          `Custo aplicado: <strong class="text-sky-400">${fmtRate(fuelPerKm)}</strong>`;
+      } else {
+        if (turnBike === 'cg') {
+          const val = parseNum(document.getElementById('tref-cg-val')?.value);
+          const prc = parseNum(document.getElementById('tref-cg-price')?.value);
+          const lts = prc > 0 ? val / prc : 0;
+          if (document.getElementById('tref-cg-liters')) {
+            document.getElementById('tref-cg-liters').textContent = `${fmtDec(lts, 2)} L`;
+          }
+          litersUsed = lts;
+          fuelCost = val;
+          appliedKmL = lts > 0 && km > 0 ? km / lts : 0;
+          fuelPerKm = km > 0 ? val / km : 0;
+        } else {
+          const gVal = parseNum(document.getElementById('tref-xre-gas-val')?.value);
+          const gPrc = parseNum(document.getElementById('tref-xre-gas-price')?.value);
+          const gLts = gPrc > 0 ? gVal / gPrc : 0;
+
+          const eVal = parseNum(document.getElementById('tref-xre-eth-val')?.value);
+          const ePrc = parseNum(document.getElementById('tref-xre-eth-price')?.value);
+          const eLts = ePrc > 0 ? eVal / ePrc : 0;
+
+          if (document.getElementById('tref-xre-gas-liters')) {
+            document.getElementById('tref-xre-gas-liters').textContent = `${fmtDec(gLts, 2)} L`;
+          }
+          if (document.getElementById('tref-xre-eth-liters')) {
+            document.getElementById('tref-xre-eth-liters').textContent = `${fmtDec(eLts, 2)} L`;
+          }
+
+          litersUsed = gLts + eLts;
+          fuelCost = gVal + eVal;
+          appliedKmL = litersUsed > 0 && km > 0 ? km / litersUsed : 0;
+          fuelPerKm = km > 0 ? fuelCost / km : 0;
+        }
+
+        document.getElementById('turn-refuel-summary-liters').textContent = `${fmtDec(litersUsed, 2)} L`;
+        document.getElementById('turn-refuel-summary-kml').textContent = `${fmtDec(appliedKmL, 1)} km/L • ${fmtRate(fuelPerKm)}`;
+      }
+
+      const maintCost = km * maintRates.totalMaintPerKm;
+      const netProfit = gross - maintCost - fuelCost;
+
+      const totalOpPerKm = maintRates.totalMaintPerKm + fuelPerKm;
+      document.getElementById('header-subtitle').textContent =
+        `${appState.bikes[turnBike].shortName} • ${fmtRate(totalOpPerKm)}`;
+      document.getElementById('turn-fuel-badge').textContent = `${fmtDec(appliedKmL, 1)} km/L`;
+
+      const netEl = document.getElementById('res-net-profit');
+      netEl.textContent = fmtBRL(netProfit);
+      netEl.className = netProfit < 0
+        ? 'text-3xl font-extrabold text-rose-400 mt-1 tracking-tight'
+        : 'text-3xl font-extrabold text-white mt-1 tracking-tight';
+
+      const netPerKm = km > 0 ? netProfit / km : 0;
+      document.getElementById('res-net-km').textContent = `R$ ${fmtDec(netPerKm, 2)}/km`;
+
+      const totalHours = hours + (minutes / 60);
+      const hourBadge = document.getElementById('res-hour-badge');
+      if (totalHours > 0) {
+        hourBadge.classList.remove('hidden');
+        document.getElementById('res-net-hour').textContent = `R$ ${fmtDec(netProfit / totalHours, 2)}/h`;
+      } else {
+        hourBadge.classList.add('hidden');
+      }
+
+      document.getElementById('res-maint-total').textContent = fmtBRL(maintCost);
+      document.getElementById('res-maint-rate').textContent = `Base: ${fmtRate(maintRates.totalMaintPerKm)}`;
+      document.getElementById('brk-oil').textContent = fmtBRL(km * maintRates.oilFilterPerKm);
+      document.getElementById('brk-rear').textContent = fmtBRL(km * maintRates.rearPerKm);
+      document.getElementById('brk-front').textContent = fmtBRL(km * maintRates.frontPerKm);
+      document.getElementById('brk-chain').textContent = fmtBRL(km * maintRates.chainPerKm);
+
+      document.getElementById('res-fuel-total').textContent = fmtBRL(fuelCost);
+      document.getElementById('res-fuel-sub').textContent =
+        `${fmtDec(litersUsed, 2)} L • ${fmtDec(appliedKmL, 1)} km/L • ${fmtRate(fuelPerKm)}`;
+
+      if (gross > 0) {
+        const safeProfit = Math.max(0, netProfit);
+        const sum = safeProfit + maintCost + fuelCost;
+        const pP = (safeProfit / sum) * 100;
+        const pM = (maintCost / sum) * 100;
+        const pF = (fuelCost / sum) * 100;
+
+        document.getElementById('bar-profit').style.width = `${pP.toFixed(1)}%`;
+        document.getElementById('bar-maint').style.width = `${pM.toFixed(1)}%`;
+        document.getElementById('bar-fuel').style.width = `${pF.toFixed(1)}%`;
+
+        document.getElementById('pct-profit').textContent = `${Math.round(pP)}%`;
+        document.getElementById('pct-maint').textContent = `${Math.round(pM)}%`;
+        document.getElementById('pct-fuel').textContent = `${Math.round(pF)}%`;
+      } else {
+        document.getElementById('bar-profit').style.width = '0%';
+        document.getElementById('bar-maint').style.width = '0%';
+        document.getElementById('bar-fuel').style.width = '0%';
+        document.getElementById('pct-profit').textContent = '0%';
+        document.getElementById('pct-maint').textContent = '0%';
+        document.getElementById('pct-fuel').textContent = '0%';
+      }
+
+      window._lastCalculatedTurn = {
+        km, gross, hours, minutes, fuelCost, fuelPerKm, appliedKmL, litersUsed, maintCost, netProfit
+      };
+    };
+
+    window.toggleTurnMaintBreakdown = function () {
+      document.getElementById('turn-maint-breakdown').classList.toggle('hidden');
+    };
+
+    window.copyMaintToClipboard = function () {
+      const val = window._lastCalculatedTurn ? window._lastCalculatedTurn.maintCost : 0;
+      const formatted = val.toFixed(2).replace('.', ',');
+      const ta = document.createElement('textarea');
+      ta.value = formatted;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`Copiado: R$ ${formatted} para transferir!`);
+      } catch (e) {
+        showToast(`Reserva: R$ ${formatted}`);
+      }
+      document.body.removeChild(ta);
+    };
+
+    window.saveTurn = function () {
+      const calc = window._lastCalculatedTurn;
+      if (!calc || calc.km <= 0 || calc.gross <= 0) {
+        showToast('Informe os Km rodados e o Faturamento Bruto!');
+        return;
+      }
+
+      const date = document.getElementById('turn-date').value || todayISO();
+
+      const record = {
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        updatedAt: Date.now(),
+        bike: turnBike,
+        modality: turnBike === 'cg' ? 'entregas' : turnModality,
+        date,
+        km: calc.km,
+        gross: calc.gross,
+        hours: calc.hours,
+        minutes: calc.minutes,
+        fuelCost: calc.fuelCost,
+        fuelPerKm: calc.fuelPerKm,
+        appliedKmL: calc.appliedKmL,
+        litersUsed: calc.litersUsed,
+        maintCost: calc.maintCost,
+        netProfit: calc.netProfit
+      };
+
+      appState.turns.unshift(record);
+
+      const w = appState.wear[turnBike];
+      w.oil += calc.km;
+      w.filter += calc.km;
+      w.rear += calc.km;
+      w.front += calc.km;
+      w.chain += calc.km;
+      w.updatedAt = Date.now();
+
+      saveStateAndSync();
+
+      document.getElementById('turn-km').value = '';
+      document.getElementById('turn-gross').value = '';
+      document.getElementById('turn-hours').value = '';
+      document.getElementById('turn-minutes').value = '';
+      if (turnFuelMode === 'refuel') renderTurnRefuelInputs();
+      recalculateTurn();
+      showToast('Turno salvo!');
+    };
+
+    /* ========================================================================
+       9. ABA 2: ABASTECER (RESERVA A RESERVA / XRE FLEX VS CG GASOLINA)
+       ======================================================================== */
+    window.selectRefuelTabBike = function (bike) {
+      refuelTabBike = bike;
+      const btnXre = document.getElementById('refuel-tab-btn-xre');
+      const btnCg = document.getElementById('refuel-tab-btn-cg');
+
+      if (bike === 'xre') {
+        btnXre.className = 'py-2.5 px-3 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm transition';
+        btnCg.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition';
+        document.getElementById('refuel-mix-box').classList.remove('hidden');
+      } else {
+        btnCg.className = 'py-2.5 px-3 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-white font-extrabold text-sm transition';
+        btnXre.className = 'py-2.5 px-3 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition';
+        document.getElementById('refuel-mix-box').classList.add('hidden');
+      }
+
+      renderRefuelTabInputs();
+      recalculateRefuelTab();
+    };
+
+    function renderRefuelTabInputs() {
+      const container = document.getElementById('refuel-tab-inputs-container');
+
+      if (refuelTabBike === 'cg') {
+        container.innerHTML = `
+          <div class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⛽ Gasolina (Honda CG 99)</span>
+              <span id="rtab-cg-liters" class="text-xs font-extrabold text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="rtab-cg-val" type="text" inputmode="decimal" placeholder="0,00" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Preço/L (R$)</label>
+                <input id="rtab-cg-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.cg.defaultGasPrice || 5.89, 2)}" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      } else {
+        container.innerHTML = `
+          <div class="bg-cardbg border border-amber-500/35 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-400">⛽ 1. Gasolina (XRE 300)</span>
+              <span id="rtab-xre-gas-liters" class="text-xs font-extrabold text-amber-300 bg-amber-500/10 px-2.5 py-0.5 rounded-full">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="rtab-xre-gas-val" type="text" inputmode="decimal" placeholder="Ex: 5,89" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Preço/L Gasolina (R$)</label>
+                <input id="rtab-xre-gas-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.xre.defaultGasPrice || 5.89, 2)}" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-amber-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-cardbg border border-emerald-500/35 rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">🌱 2. Etanol (Completar)</span>
+              <span id="rtab-xre-eth-liters" class="text-xs font-extrabold text-emerald-300 bg-emerald-500/10 px-2.5 py-0.5 rounded-full">0,00 L</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Valor Pago (R$)</label>
+                <input id="rtab-xre-eth-val" type="text" inputmode="decimal" placeholder="Ex: 15,00" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Preço/L Etanol (R$)</label>
+                <input id="rtab-xre-eth-price" type="text" inputmode="decimal" value="${fmtDec(appState.bikes.xre.defaultEthPrice || 3.89, 2)}" oninput="recalculateRefuelTab()"
+                  class="w-full bg-appbg border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-base font-bold text-white outline-none" />
+              </div>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    window.recalculateRefuelTab = function () {
+      const km = parseNum(document.getElementById('refuel-tab-km').value);
+
+      let totalPaid = 0;
+      let totalLiters = 0;
+      let lastGasPrice = 0;
+      let lastEthPrice = 0;
+
+      if (refuelTabBike === 'cg') {
+        const val = parseNum(document.getElementById('rtab-cg-val')?.value);
+        const prc = parseNum(document.getElementById('rtab-cg-price')?.value);
+        const lts = prc > 0 ? val / prc : 0;
+        lastGasPrice = prc;
+
+        if (document.getElementById('rtab-cg-liters')) {
+          document.getElementById('rtab-cg-liters').textContent = `${fmtDec(lts, 2)} L`;
+        }
+        totalPaid = val;
+        totalLiters = lts;
+      } else {
+        const gVal = parseNum(document.getElementById('rtab-xre-gas-val')?.value);
+        const gPrc = parseNum(document.getElementById('rtab-xre-gas-price')?.value);
+        const gLts = gPrc > 0 ? gVal / gPrc : 0;
+        lastGasPrice = gPrc;
+
+        const eVal = parseNum(document.getElementById('rtab-xre-eth-val')?.value);
+        const ePrc = parseNum(document.getElementById('rtab-xre-eth-price')?.value);
+        const eLts = ePrc > 0 ? eVal / ePrc : 0;
+        lastEthPrice = ePrc;
+
+        if (document.getElementById('rtab-xre-gas-liters')) {
+          document.getElementById('rtab-xre-gas-liters').textContent = `${fmtDec(gLts, 2)} L`;
+        }
+        if (document.getElementById('rtab-xre-eth-liters')) {
+          document.getElementById('rtab-xre-eth-liters').textContent = `${fmtDec(eLts, 2)} L`;
+        }
+
+        totalPaid = gVal + eVal;
+        totalLiters = gLts + eLts;
+
+        const gasPct = totalLiters > 0 ? (gLts / totalLiters) * 100 : 0;
+        const ethPct = totalLiters > 0 ? (eLts / totalLiters) * 100 : 0;
+        document.getElementById('refuel-mix-gas-pct').textContent = `${Math.round(gasPct)}%`;
+        document.getElementById('refuel-mix-eth-pct').textContent = `${Math.round(ethPct)}%`;
+        document.getElementById('refuel-mix-gas-l').textContent = `${fmtDec(gLts, 2)} L`;
+        document.getElementById('refuel-mix-eth-l').textContent = `${fmtDec(eLts, 2)} L`;
+        document.getElementById('refuel-mix-gas-bar').style.width = `${gasPct.toFixed(1)}%`;
+        document.getElementById('refuel-mix-eth-bar').style.width = `${ethPct.toFixed(1)}%`;
+      }
+
+      const kml = totalLiters > 0 && km > 0 ? km / totalLiters : 0;
+      const costPerKm = km > 0 ? totalPaid / km : 0;
+      const avgPricePerL = totalLiters > 0 ? totalPaid / totalLiters : 0;
+
+      document.getElementById('refuel-res-kml').textContent = `${fmtDec(kml, 2)} km/L`;
+      document.getElementById('refuel-res-costkm').textContent = `R$ ${costPerKm.toFixed(4).replace('.', ',')}`;
+      document.getElementById('refuel-res-total-brl').textContent = fmtBRL(totalPaid);
+      document.getElementById('refuel-res-total-liters').textContent = `${fmtDec(totalLiters, 2)} L`;
+      document.getElementById('refuel-res-avg-price').textContent = fmtBRL(avgPricePerL);
+
+      window._lastRefuelCalc = {
+        bike: refuelTabBike,
+        kml,
+        avgPricePerL,
+        lastGasPrice,
+        lastEthPrice
+      };
+    };
+
+    window.applyRefuelToMotoDefault = function () {
+      const r = window._lastRefuelCalc;
+      if (!r || r.kml <= 0 || r.avgPricePerL <= 0) {
+        showToast('Informe o abastecimento e os km rodados primeiro.');
+        return;
+      }
+
+      const b = appState.bikes[r.bike];
+      b.defaultKmL = Number(r.kml.toFixed(2));
+      b.defaultPricePerL = Number(r.avgPricePerL.toFixed(2));
+      if (r.lastGasPrice > 0) b.defaultGasPrice = r.lastGasPrice;
+      if (r.bike === 'xre' && r.lastEthPrice > 0) b.defaultEthPrice = r.lastEthPrice;
+
+      saveStateAndSync();
+      if (turnBike === r.bike) {
+        syncTurnFuelDefaults();
+        recalculateTurn();
+      }
+      showToast(`Consumo aplicado na ${b.shortName} (${fmtDec(r.kml, 2)} km/L)!`);
+    };
+
+    /* ========================================================================
+       10. ABA 3: HISTÓRICO & DESGASTE POR PEÇA
+       ======================================================================== */
+    window.setHistBikeFilter = function (f) {
+      histBikeFilter = f;
+      ['all', 'xre', 'cg'].forEach(k => {
+        const btn = document.getElementById(`hfilter-bike-${k}`);
+        btn.className = k === f
+          ? 'py-1.5 text-xs font-bold rounded-lg bg-slate-700 text-white transition'
+          : 'py-1.5 text-xs font-bold rounded-lg text-slate-400 transition';
+      });
+      renderHistoryTab();
+    };
+
+    window.setHistModFilter = function (f) {
+      histModFilter = f;
+      ['all', 'uber', 'entregas'].forEach(k => {
+        const btn = document.getElementById(`hfilter-mod-${k}`);
+        btn.className = k === f
+          ? 'py-1.5 text-xs font-bold rounded-lg bg-slate-700 text-white transition'
+          : 'py-1.5 text-xs font-bold rounded-lg text-slate-400 transition';
+      });
+      renderHistoryTab();
+    };
+
+    window.setWearBikeTab = function (bike) {
+      wearBikeTab = bike;
+      const btnXre = document.getElementById('wear-tab-xre');
+      const btnCg = document.getElementById('wear-tab-cg');
+      if (bike === 'xre') {
+        btnXre.className = 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-500 text-slate-950 transition';
+        btnCg.className = 'px-2.5 py-1 text-[11px] font-bold rounded-lg text-slate-400 transition';
+      } else {
+        btnCg.className = 'px-2.5 py-1 text-[11px] font-bold rounded-lg bg-sky-500 text-slate-950 transition';
+        btnXre.className = 'px-2.5 py-1 text-[11px] font-bold rounded-lg text-slate-400 transition';
+      }
+      renderWearParts();
+    };
+
+    function renderHistoryTab() {
+      const filtered = appState.turns.filter(t => {
+        if (histBikeFilter !== 'all' && t.bike !== histBikeFilter) return false;
+        if (histModFilter !== 'all' && t.modality !== histModFilter) return false;
+        return true;
+      });
+
+      let sumGross = 0;
+      let sumNet = 0;
+      let sumMaint = 0;
+      let sumKm = 0;
+
+      filtered.forEach(t => {
+        sumGross += t.gross || 0;
+        sumNet += t.netProfit || 0;
+        sumMaint += t.maintCost || 0;
+        sumKm += t.km || 0;
+      });
+
+      const avgNetKm = sumKm > 0 ? sumNet / sumKm : 0;
+
+      document.getElementById('hist-count-badge').textContent =
+        `${filtered.length} ${filtered.length === 1 ? 'turno' : 'turnos'}`;
+      document.getElementById('hist-sum-net').textContent = fmtBRL(sumNet);
+      document.getElementById('hist-sum-maint').textContent = fmtBRL(sumMaint);
+      document.getElementById('hist-sum-gross').textContent = fmtBRL(sumGross);
+      document.getElementById('hist-sum-km-avg').textContent =
+        `${fmtDec(sumKm, 1)} km • R$ ${fmtDec(avgNetKm, 2)}/km`;
+
+      renderWearParts();
+      renderTurnsList(filtered);
+    }
+
+    function renderWearParts() {
+      const bike = appState.bikes[wearBikeTab];
+      const w = appState.wear[wearBikeTab];
+      const rates = getBikeMaintRates(wearBikeTab);
+
+      const parts = [
+        { key: 'oil', label: 'Óleo do Motor', cur: w.oil, max: bike.oilKm, rate: rates.oilPerKm },
+        ...(bike.filterPrice > 0 ? [{ key: 'filter', label: 'Filtro de Óleo', cur: w.filter, max: bike.filterKm, rate: rates.filterPerKm }] : []),
+        { key: 'rear', label: 'Pneu Traseiro', cur: w.rear, max: bike.rearTireKm, rate: rates.rearPerKm },
+        { key: 'front', label: 'Pneu Dianteiro', cur: w.front, max: bike.frontTireKm, rate: rates.frontPerKm },
+        { key: 'chain', label: 'Kit Relação', cur: w.chain, max: bike.chainKm, rate: rates.chainPerKm }
+      ];
+
+      const container = document.getElementById('wear-parts-container');
+      container.innerHTML = parts.map(p => {
+        const pct = p.max > 0 ? Math.min(100, (p.cur / p.max) * 100) : 0;
+        const savedMoney = p.cur * p.rate;
+        let barColor = 'bg-emerald-500';
+        if (pct >= 90) barColor = 'bg-rose-500';
+        else if (pct >= 70) barColor = 'bg-amber-500';
+
+        return `
+          <div class="bg-appbg border border-slate-800 rounded-xl p-2.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <span class="text-xs font-bold text-slate-200">${p.label}</span>
+                <span class="text-[11px] text-slate-400 block">
+                  ${Math.round(p.cur).toLocaleString('pt-BR')} / ${p.max.toLocaleString('pt-BR')} km • Reservado: <strong class="text-amber-300">${fmtBRL(savedMoney)}</strong>
+                </span>
+              </div>
+              <button type="button" onclick="confirmZeroPart('${wearBikeTab}', '${p.key}', '${p.label}')"
+                class="text-[11px] font-bold text-amber-400 bg-amber-500/10 border border-amber-500/25 px-2.5 py-1.5 rounded-lg shrink-0 active:scale-95 transition">
+                Zerar Troca
+              </button>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div class="${barColor} h-full transition-all duration-300" style="width: ${pct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.confirmZeroPart = function (bikeKey, partKey, partLabel) {
+      openConfirmModal(
+        `Zerar ${partLabel}?`,
+        `Confirma que trocou "${partLabel}" na ${appState.bikes[bikeKey].shortName} e deseja reiniciar para 0 km?`,
+        () => {
+          appState.wear[bikeKey][partKey] = 0;
+          appState.wear[bikeKey].updatedAt = Date.now();
+          saveStateAndSync();
+          renderWearParts();
+          showToast(`${partLabel} zerado!`);
+        }
+      );
+    };
+
+    function renderTurnsList(list) {
+      const container = document.getElementById('hist-shifts-list');
+      if (!list.length) {
+        container.innerHTML = `
+          <div class="bg-cardbg/60 border border-dashed border-slate-800 rounded-2xl p-6 text-center space-y-1">
+            <p class="text-xs font-semibold text-slate-300">Nenhum turno encontrado</p>
+            <p class="text-[11px] text-slate-500">Salve um turno na primeira aba ou ajuste os filtros.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = list.map(t => {
+        const isXre = t.bike === 'xre';
+        const bikeLabel = isXre ? 'XRE 300' : 'CG 99';
+        const modLabel = t.modality === 'uber' ? 'Uber Moto' : 'Entregas';
+        const badgeStyle = isXre
+          ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+          : 'bg-sky-500/15 text-sky-300 border-sky-500/30';
+
+        const timeStr = (t.hours > 0 || t.minutes > 0)
+          ? ` • ${t.hours || 0}h${String(t.minutes || 0).padStart(2, '0')}`
+          : '';
+
+        return `
+          <div class="bg-cardbg border border-cardborder rounded-2xl p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full border ${badgeStyle}">
+                  ${bikeLabel} • ${modLabel}
+                </span>
+                <span class="text-xs font-semibold text-slate-300">${fmtDateBR(t.date)}</span>
+                <span class="text-[11px] text-slate-400">${fmtDec(t.km, 1)} km${timeStr}</span>
+              </div>
+
+              <button type="button" onclick="confirmDeleteTurn('${t.id}')" aria-label="Excluir turno"
+                class="text-slate-500 hover:text-rose-400 p-1 rounded-lg transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 pt-2 border-t border-slate-800/80 text-xs">
+              <div>
+                <span class="text-[10px] text-slate-400 block">Bruto</span>
+                <span class="font-bold text-white">${fmtBRL(t.gross)}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-sky-400 block">Combust.</span>
+                <span class="font-bold text-sky-300">${fmtBRL(t.fuelCost)}</span>
+              </div>
+              <div>
+                <span class="text-[10px] text-amber-400 block">Reserva</span>
+                <span class="font-bold text-amber-300">${fmtBRL(t.maintCost)}</span>
+              </div>
+              <div class="text-right">
+                <span class="text-[10px] text-emerald-400 block">Líquido</span>
+                <span class="font-extrabold text-emerald-400">${fmtBRL(t.netProfit)}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.confirmDeleteTurn = function (id) {
+      openConfirmModal(
+        'Excluir este turno?',
+        'O registro será removido e os km serão descontados das peças da moto correspondente.',
+        () => {
+          const target = appState.turns.find(item => String(item.id) === String(id));
+          if (target && appState.wear[target.bike]) {
+            const w = appState.wear[target.bike];
+            w.oil = Math.max(0, w.oil - target.km);
+            w.filter = Math.max(0, w.filter - target.km);
+            w.rear = Math.max(0, w.rear - target.km);
+            w.front = Math.max(0, w.front - target.km);
+            w.chain = Math.max(0, w.chain - target.km);
+            w.updatedAt = Date.now();
+          }
+          appState.turns = appState.turns.filter(item => String(item.id) !== String(id));
+          saveStateAndSync();
+          renderHistoryTab();
+          showToast('Turno excluído.');
+        }
+      );
+    };
+
+    /* ========================================================================
+       11. ABA 4: CUSTOS POR MOTO
+       ======================================================================== */
+    window.selectConfigBike = function (bike) {
+      configBike = bike;
+      const btnXre = document.getElementById('cfg-tab-xre');
+      const btnCg = document.getElementById('cfg-tab-cg');
+
+      if (bike === 'xre') {
+        btnXre.className = 'py-2.5 rounded-xl border-2 border-emerald-500 bg-emerald-500/15 text-white font-extrabold text-sm transition';
+        btnCg.className = 'py-2.5 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition';
+        document.getElementById('cfg-xre-leftover-row').classList.remove('hidden');
+        document.getElementById('cfg-oil-price-label').textContent = 'Valor Óleo 2L (R$)';
+      } else {
+        btnCg.className = 'py-2.5 rounded-xl border-2 border-sky-500 bg-sky-500/15 text-white font-extrabold text-sm transition';
+        btnXre.className = 'py-2.5 rounded-xl border-2 border-slate-800 bg-appbg/80 text-slate-400 font-extrabold text-sm transition';
+        document.getElementById('cfg-xre-leftover-row').classList.add('hidden');
+        document.getElementById('cfg-oil-price-label').textContent = 'Valor Óleo 1L (R$)';
+      }
+
+      populateConfigForm();
+    };
+
+    function populateConfigForm() {
+      const b = appState.bikes[configBike];
+      document.getElementById('cfg-form-heading').textContent = `Parâmetros • ${b.name}`;
+      document.getElementById('cfg-summary-title').textContent = `Custo Total ${b.shortName}`;
+
+      document.getElementById('cfg-kml').value = fmtDec(b.defaultKmL, 2);
+      document.getElementById('cfg-pricel').value = fmtDec(b.defaultPricePerL, 2);
+      document.getElementById('cfg-oil-price').value = fmtDec(b.oilPrice, 2);
+      document.getElementById('cfg-oil-km').value = String(b.oilKm);
+      document.getElementById('cfg-filter-price').value = fmtDec(b.filterPrice, 2);
+      document.getElementById('cfg-filter-km').value = String(b.filterKm);
+      document.getElementById('cfg-rear-price').value = fmtDec(b.rearTirePrice, 2);
+      document.getElementById('cfg-rear-km').value = String(b.rearTireKm);
+      document.getElementById('cfg-front-price').value = fmtDec(b.frontTirePrice, 2);
+      document.getElementById('cfg-front-km').value = String(b.frontTireKm);
+      document.getElementById('cfg-chain-price').value = fmtDec(b.chainPrice, 2);
+      document.getElementById('cfg-chain-km').value = String(b.chainKm);
+
+      document.getElementById('cfg-oil-switch').classList.toggle('active', Boolean(b.useOilLeftover));
+      updateConfigPreview();
+    }
+
+    window.toggleConfigOilLeftover = function () {
+      appState.bikes.xre.useOilLeftover = !appState.bikes.xre.useOilLeftover;
+      document.getElementById('cfg-oil-switch').classList.toggle('active', appState.bikes.xre.useOilLeftover);
+      updateConfigPreview();
+    };
+
+    window.updateConfigPreview = function () {
+      const kml = parseNum(document.getElementById('cfg-kml').value);
+      const pricel = parseNum(document.getElementById('cfg-pricel').value);
+      const oilPrice = parseNum(document.getElementById('cfg-oil-price').value);
+      const oilKm = parseNum(document.getElementById('cfg-oil-km').value);
+      const filterPrice = parseNum(document.getElementById('cfg-filter-price').value);
+      const filterKm = parseNum(document.getElementById('cfg-filter-km').value);
+      const rearPrice = parseNum(document.getElementById('cfg-rear-price').value);
+      const rearKm = parseNum(document.getElementById('cfg-rear-km').value);
+      const frontPrice = parseNum(document.getElementById('cfg-front-price').value);
+      const frontKm = parseNum(document.getElementById('cfg-front-km').value);
+      const chainPrice = parseNum(document.getElementById('cfg-chain-price').value);
+      const chainKm = parseNum(document.getElementById('cfg-chain-km').value);
+
+      const fuelPerKm = kml > 0 ? pricel / kml : 0;
+      const effOil = (configBike === 'xre' && appState.bikes.xre.useOilLeftover) ? oilPrice * 0.725 : oilPrice;
+      const oilRate = oilKm > 0 ? effOil / oilKm : 0;
+      const filterRate = filterKm > 0 ? filterPrice / filterKm : 0;
+      const rearRate = rearKm > 0 ? rearPrice / rearKm : 0;
+      const frontRate = frontKm > 0 ? frontPrice / frontKm : 0;
+      const chainRate = chainKm > 0 ? chainPrice / chainKm : 0;
+
+      const maintTotal = oilRate + filterRate + rearRate + frontRate + chainRate;
+      const grandTotal = fuelPerKm + maintTotal;
+
+      document.getElementById('cfg-fuel-km-preview').textContent = `Custo combustível: ${fmtRate(fuelPerKm)}`;
+      document.getElementById('cfg-oil-rate-preview').textContent = fmtRate(oilRate);
+      document.getElementById('cfg-filter-rate-preview').textContent = fmtRate(filterRate);
+      document.getElementById('cfg-rear-rate-preview').textContent = fmtRate(rearRate);
+      document.getElementById('cfg-front-rate-preview').textContent = fmtRate(frontRate);
+      document.getElementById('cfg-chain-rate-preview').textContent = fmtRate(chainRate);
+
+      document.getElementById('cfg-summary-breakdown').textContent =
+        `Manutenção ${fmtRate(maintTotal)} + Combustível ${fmtRate(fuelPerKm)}`;
+      document.getElementById('cfg-summary-total-km').textContent = fmtRate(grandTotal);
+    };
+
+    window.saveBikeConfig = function () {
+      const b = appState.bikes[configBike];
+      b.defaultKmL = parseNum(document.getElementById('cfg-kml').value) || b.defaultKmL;
+      b.defaultPricePerL = parseNum(document.getElementById('cfg-pricel').value) || b.defaultPricePerL;
+      b.oilPrice = parseNum(document.getElementById('cfg-oil-price').value);
+      b.oilKm = parseNum(document.getElementById('cfg-oil-km').value) || 1000;
+      b.filterPrice = parseNum(document.getElementById('cfg-filter-price').value);
+      b.filterKm = parseNum(document.getElementById('cfg-filter-km').value) || 1000;
+      b.rearTirePrice = parseNum(document.getElementById('cfg-rear-price').value);
+      b.rearTireKm = parseNum(document.getElementById('cfg-rear-km').value) || 1000;
+      b.frontTirePrice = parseNum(document.getElementById('cfg-front-price').value);
+      b.frontTireKm = parseNum(document.getElementById('cfg-front-km').value) || 1000;
+      b.chainPrice = parseNum(document.getElementById('cfg-chain-price').value);
+      b.chainKm = parseNum(document.getElementById('cfg-chain-km').value) || 1000;
+
+      saveStateAndSync();
+      if (turnBike === configBike) selectTurnBike(turnBike);
+      showToast(`Custos da ${b.shortName} salvos!`);
+    };
+
+    window.confirmResetBikeConfig = function () {
+      const name = appState.bikes[configBike].shortName;
+      openConfirmModal(
+        `Restaurar padrão da ${name}?`,
+        `Os valores de peças e consumo da ${name} voltarão para os padrões iniciais.`,
+        () => {
+          appState.bikes[configBike] = JSON.parse(JSON.stringify(DEFAULT_BIKES[configBike]));
+          saveStateAndSync();
+          populateConfigForm();
+          if (turnBike === configBike) selectTurnBike(turnBike);
+          showToast(`Padrão da ${name} restaurado!`);
+        }
+      );
+    };
+
+    /* ========================================================================
+       12. NAVEGAÇÃO ENTRE ABAS, MODAIS E REFRESH GERAL
+       ======================================================================== */
+    window.switchMainTab = function (tab) {
+      const tabs = ['turno', 'abastecer', 'historico', 'custos', 'sync'];
+      tabs.forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        const nav = document.getElementById(`nav-${t}`);
+        if (t === tab) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('text-slate-400');
+          nav.classList.add('text-emerald-400');
+        } else {
+          sec.classList.add('hidden');
+          nav.classList.remove('text-emerald-400');
+          nav.classList.add('text-slate-400');
+        }
+      });
+
+      if (tab === 'abastecer') selectRefuelTabBike(refuelTabBike);
+      if (tab === 'historico') renderHistoryTab();
+      if (tab === 'custos') selectConfigBike(configBike);
+      if (tab === 'sync') updateSyncTabUI();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    function refreshAllUI() {
+      selectTurnBike(turnBike);
+      renderHistoryTab();
+      populateConfigForm();
+      updateSyncTabUI();
+    }
+
+    function openConfirmModal(title, msg, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-msg').textContent = msg;
+      confirmAction = onConfirm;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+
+    window.closeConfirmModal = function () {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmAction = null;
+    };
+
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+      if (typeof confirmAction === 'function') confirmAction();
+      closeConfirmModal();
+    });
+
+    /* ========================================================================
+       13. INICIALIZAÇÃO
+       ======================================================================== */
+    window.addEventListener('DOMContentLoaded', () => {
+      setupPWAAssets();
+      loadLocalState();
+      document.getElementById('turn-date').value = todayISO();
+      selectTurnBike('xre');
+      selectRefuelTabBike('xre');
+      updateSyncTabUI();
+      initFirebaseSync();
+    });
+  </script>
+</body>
+</html>
